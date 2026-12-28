@@ -1,22 +1,19 @@
-import {MODELS} from './cars.js';
-import {CIRCUITS} from './world.js';
 import {VIEWS} from './views.js';
-import {tuned} from './tours.js';
+import {Menu} from './menu.js';
 const $=q=>document.querySelector(q),fmt=t=>{if(!t)return'-:--.--';const m=Math.floor(t/60);return m+':'+(t%60).toFixed(2).padStart(5,'0')};const ord=n=>['','st','nd','rd'][n]||'th';
 export class HUD{
   constructor(g){this.g=g;const seg=[];for(let i=0;i<34;i++){const a=(-210+i*240/33)*Math.PI/180;seg.push(`<line x1="${100+78*Math.cos(a)}" y1="${100+78*Math.sin(a)}" x2="${100+93*Math.cos(a)}" y2="${100+93*Math.sin(a)}"/>`)}$('#rev').innerHTML=seg.join('');this.seg=[...$('#rev').children];
-    $('#cars').innerHTML=Object.entries(MODELS).map(([k,m])=>`<button data-car="${k}"><b>${m.name}</b><span>${m.tag}, ${m.year}</span></button>`).join('');$('#tracks').innerHTML=Object.entries(CIRCUITS).map(([k,c])=>`<button data-track="${k}"><b>${c.name}</b><span>${c.place}</span></button>`).join('');
+    this.pages=new Menu(g);
     $('#vw').addEventListener('click',e=>{g.setView(g.view+1);e.currentTarget.blur()});
-    $('#cars').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g.field(b.dataset.car);this.sync()}});$('#tracks').addEventListener('click',async e=>{const b=e.target.closest('button');if(b&&b.dataset.track!==g.circuit){await g.load(b.dataset.track);this.sync()}});$('#go').addEventListener('click',()=>g.tour.go());$('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)g.tour.play(b.dataset.mode)});$('#again').addEventListener('click',()=>{$('#finish').hidden=true;g.start()});$('#back').addEventListener('click',()=>{$('#finish').hidden=true;g.menu()})}
-  sync(){const g=this.g,m=tuned(MODELS[g.choice],g.tour.book.up(g.choice));document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='ghost')===g.solo));$('#go').textContent=g.solo?'Start lapping':'Start race';this.ghost(g);document.querySelectorAll('[data-car]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.car===g.choice));document.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.track===g.circuit));
-    $('#place').textContent=CIRCUITS[g.circuit].place+'.';$('#spec').innerHTML=`<p>${m.tag}, ${m.year}. ${m.engine}. ${m.bhp} bhp, ${m.kg} kg, ${Math.round(m.top)} mph.</p>`+[['Speed',(m.top-90)/115],['Acceleration',(m.accel-.55)/.86],['Handling',(m.turn*m.grip-.7)/.7]].map(([n,v])=>`<div><i>${n}</i><s><u style="width:${Math.round(Math.min(1,v)*100)}%"></u></s></div>`).join('');g.tour.sync()}
-  ghost(g){$('#gt').textContent=g.solo?(g.gBest?`Chase your best lap here: ${fmt(g.gBest.time)}, set in the ${MODELS[g.gBest.o.car]?.name||'same car'}.`:'No ghost here yet. Your first full lap sets it.'):`${CIRCUITS[g.circuit].laps} laps against five rivals.`}
+    $('#again').addEventListener('click',()=>{$('#finish').hidden=true;g.start()});$('#back').addEventListener('click',()=>{$('#finish').hidden=true;g.menu()})}
+  sync(){this.pages.sync()}
+  ghost(g){if(g.state==='menu')this.pages.sync()}
   // name the camera on its button, and briefly in the middle when it changes mid-race
   view(n,quiet){$('#vn').textContent=n;if(!quiet){const v=$('#vw');v.classList.remove('on');void v.offsetWidth;v.classList.add('on')}}
   pace(fps,res,g,c,held){const n=Math.round(fps);$('#pace').textContent=`Last drive: ${n} frames a second, picture at ${Math.round(res*100)}% sharpness${this.gpu()}. A frame takes ${g?`the graphics chip ${(g*1e3).toFixed(1)} ms and `:''}the game ${(c*1e3).toFixed(1)} ms.`+(held?` Your browser or computer is limiting the game to ${n}. Plug in the charger, or turn off Energy saver in the browser’s settings.`:'')}
   // which graphics chip the browser is using, so a slow one can be spotted
   gpu(){if(this.chip===undefined){this.chip='';try{const gl=this.g.r.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),s=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL| vs_|,|$)/);this.chip=`, on ${(m?m[1]:s).trim().slice(0,48)}`}catch{}}return this.chip}
-  menu(on){$('#menu').hidden=!on;$('#hud').hidden=on;$('#finish').hidden=true;if(on)this.sync()}
+  menu(on){$('#menu').hidden=!on;$('#hud').hidden=on;$('#finish').hidden=true;if(on)this.pages.arrive(this.g.direct)}
   loading(on){$('#load').hidden=!on}
   map(T){const[a,b,c,d]=T.bounds,k=150/Math.max(b-a,d-c);this.mp=(x,z)=>[(b-x)*k+10+(150-(b-a)*k)/2,(d-z)*k+10+(150-(d-c)*k)/2];let p='';for(let i=0;i<T.N;i+=6)p+=(i?'L':'M')+this.mp(T.x[i],T.z[i]).map(v=>v.toFixed(1));const s=this.mp(T.x[T.at(T.start).i],T.z[T.at(T.start).i]);$('#map').innerHTML=`<path d="${p}Z" class="o"/><path d="${p}Z" class="i"/><circle cx="${s[0]}" cy="${s[1]}" r="2.6" fill="#111" stroke="#fff"/>`+'<circle r="3.4" class="g" id="dg" style="display:none"/>'+[5,4,3,2,1,0].map(i=>`<circle r="${i?3.4:5}" class="${i?'r':'me'}" id="d${i}"/>`).join('')}
   flash(t,l){const f=$('#flash');f.innerHTML='';const b=document.createElement('b');b.textContent=t;f.append(b);if(l){const s=document.createElement('span');s.textContent=fmt(l);f.append(s)}f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}

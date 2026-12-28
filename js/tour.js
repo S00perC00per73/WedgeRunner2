@@ -1,4 +1,4 @@
-// The tour as played: countdown and checkpoints on the road, and the tour, garage and results screens.
+// The tour as played: countdown and checkpoints on the road, and the results screen. The menus are in menu.js.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CIRCUITS,patch} from './world.js';
@@ -13,8 +13,10 @@ export class Tour{
   begin(Q){const b=this.book.d;if(!Q.has('car')&&b.car&&MODELS[b.car])this.g.choice=b.car;const t=TOURS.find(t=>t.id===Q.get('tour'));if(!t&&(Q.has('c')||Q.has('ghost')||Q.has('shot')))return;this.enter(t||[...TOURS].reverse().find(t=>t.stops.some(has)&&this.book.open(t,has)));if(!Q.has('c'))this.g.circuit=this.book.next(this.tour,has)}
   async link(){if(await this.book.sync()&&this.g.state==='menu'){this.g.field(this.g.choice);this.g.hud.sync()}}
   enter(t){this.tour=t;this.g.solo=false}
-  // the mode buttons: a tour, a free race, or the ghost
-  async play(id){const g=this.g,t=TOURS.find(t=>t.id===id)||null,solo=id==='ghost';if(t===this.tour&&solo===g.solo)return;this.tour=t;g.solo=solo;const c=t&&!this.book.can(t,g.circuit,has)?this.book.next(t,has):g.circuit;if(c!==g.circuit)await g.load(c);else g.field(g.choice);g.hud.sync()}
+  // a tour by its id, 'race' for free play or 'ghost' for time attack, on this circuit if it's open
+  async play(id){const t=TOURS.find(t=>t.id===id)||null;await this.use(t,id==='ghost',t&&!this.book.can(t,this.g.circuit,has)?this.book.next(t,has):this.g.circuit);this.g.hud.sync()}
+  // set the game up for one of them on one circuit
+  async use(t,solo,c){const g=this.g;if(t===this.tour&&solo===g.solo&&c===g.circuit)return;this.tour=t;g.solo=solo;if(c!==g.circuit)await g.load(c);else g.field(g.choice)}
   get T(){return this.g.W.T}
   get par(){return CIRCUITS[this.g.circuit].par}
   // new cars on the grid: upgrades on the player's, and rivals matched to the stop
@@ -50,22 +52,5 @@ export class Tour{
     this.sheet(`You finished ${ord(pos)}`,note,rows,{next,again:'Race again'})}
   fail(){this.sheet('Out of time','Reach each checkpoint before the countdown ends. Upgrades from the garage will help.',[...this.book.comfort(this.hit,this.tour,this.g.circuit,this.hurt),...this.bonus],{again:'Try again'})}
   async onward(){$('#finish').hidden=true;const g=this.g;g.menu();await g.load($('#next').dataset.c);g.hud.sync()}
-  // ---- the start button does whatever the chosen car needs
-  go(){const g=this.g,m=MODELS[g.choice];if(g.state!=='menu'||!$('#load').hidden)return;if(this.tour&&!this.book.owns(g.choice,m)){if(this.book.buyCar(g.choice,m))g.hud.sync();return}this.book.d.car=g.choice;this.book.local();g.start()}
-  // ---- menu
-  listen(){$('#garage').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(b&&this.book.upgrade(this.g.choice,b.dataset.part)){this.g.me.m=tuned(MODELS[this.g.choice],this.book.up(this.g.choice));this.g.snd.beep(620,.1,.2);this.g.hud.sync();$(`[data-part=${b.dataset.part}]`)?.focus({focusVisible:false})}});$('#next').addEventListener('click',()=>this.onward());$('#side').addEventListener('click',e=>{if(e.target.closest('#stk'))this.g.stickers?.open(this.g.choice)});
-    // a mouse click must not leave a button holding the Enter key
-    $('#menu').addEventListener('click',e=>{if(e.detail)document.activeElement?.blur?.()})}
-  // redrawing the buttons must not lose the player's place among them
-  sync(){const f=document.activeElement,d=f?.closest?.('#menu')&&Object.entries(f.dataset).find(([k])=>/^(mode|track|car|part)$/.test(k));this.paint();if(d&&!f.isConnected)$(`[data-${d[0]}="${d[1]}"]`)?.focus()}
-  paint(){const g=this.g,B=this.book,t=this.tour,car=g.choice,m=MODELS[car],up=B.up(car),own=B.owns(car,m)||!t,C=CIRCUITS[g.circuit];
-    const mode=t?t.id:g.solo?'ghost':'race';$('#modes').innerHTML=[...TOURS.map(t=>[t.id,t.name,B.open(t,has)&&t.stops.some(has)]),['race','Free race',true],['ghost','Chase your ghost',true]].map(([k,n,ok])=>`<button data-mode="${k}" aria-pressed="${k===mode}"${ok?'':' disabled'}><b>${n}</b></button>`).join('');
-    const pip=c=>B.d.medal[c]?`<i class="m${B.d.medal[c]}" role="img" aria-label="${MEDALS[B.d.medal[c]].name} medal"></i>`:'';
-    $('#tracks').innerHTML=t?t.stops.map((c,i)=>{const ok=B.can(t,c,has),p=B.d.place[c],s=!has(c)?'Coming soon':!ok?'Locked':p?`${p<=PASS?'Passed':'Best'}, ${ord(p)}`:'Open';return`<button ${ok?`data-track="${c}"`:'disabled'} aria-pressed="${c===g.circuit}"><b>${i+1}. ${has(c)?CIRCUITS[c].name:'Tour final'}</b><small>${pip(c)}${s}</small></button>`}).join(''):Object.entries(CIRCUITS).map(([k,c])=>`<button data-track="${k}" aria-pressed="${k===g.circuit}"><b>${c.name}</b><small>${pip(k)}</small></button>`).join('');
-    $('#th').textContent=t?'Tour stop':'Circuit';$('#menu').classList.toggle('tour',!!t);
-    $('#cars').innerHTML=Object.entries(MODELS).map(([k,q])=>`<button data-car="${k}" aria-pressed="${k===car}"><b>${q.name}</b><small>${t&&!B.owns(k,q)?gbp(priceOf(q)):'Level '+level(B.up(k))}</small></button>`).join('');
-    const M=medalTimes(this.T,this.par),mt=`Gold lap ${clock(M[3])}, silver ${clock(M[2])}, bronze ${clock(M[1])}`+(B.d.best[g.circuit]?`, your best ${clock(B.d.best[g.circuit])}`:'');$('#place').textContent=`${C.place}\n${mt}`;
-    if(t){const s=stopOf(t,g.circuit),L=t.stops.filter(has),n=L[L.indexOf(g.circuit)+1];$('#gt').textContent=`Beat the clock over ${C.laps} laps. The top three ${n?'open '+CIRCUITS[n].name:'complete the tour'}. A win pays ${gbp(s.prize)}.`}else if(!TOURS.every(t=>B.open(t,has))&&!g.solo)$('#gt').textContent+=' Every circuit and car is open here.';
-    const short=t&&!own&&B.d.money<priceOf(m);$('#go').disabled=!!short;$('#go').textContent=!own?short?`Costs ${gbp(priceOf(m))}, you have ${gbp(B.d.money)}`:`Buy for ${gbp(priceOf(m))}`:g.solo?'Start lapping':'Start race';
-    $('#spec').insertAdjacentHTML('afterbegin',`<h2>${m.name}, level ${level(up)}<button id="stk" type="button"${g.stickers?'':' hidden'}>Paint and stickers</button></h2>`);$('#garage').innerHTML=`<h2>Garage <b>${gbp(B.d.money)}</b></h2>`+Object.entries(PARTS).map(([k,p])=>{const n=up?.[k]||0,c=COST[n],can=c&&own&&B.d.money>=c;return`<div><span><b>${p.name}</b><small>${p.does}</small></span><i role="img" aria-label="Stage ${n} of ${COST.length}">${COST.map((_,i)=>`<u${i<n?' class="on"':''}></u>`).join('')}</i><button data-part="${k}"${can?'':' disabled'}>${c?gbp(c):'Full'}</button></div>`}).join('')+(own?'':'<p>Buy this car before upgrading it.</p>')}
+  listen(){$('#next').addEventListener('click',()=>this.onward());}
 }

@@ -21,10 +21,10 @@ export class Options{
     addEventListener('keydown',e=>{if(!this.open)return;if(e.code==='Tab'&&!this.wait)return;if(!this.wait){if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.close()}else e.stopImmediatePropagation();return}
       e.preventDefault();e.stopImmediatePropagation();const[a,i]=this.wait;if(e.code!=='Escape'&&!this.k.put(a,i,e.code)){this.note(`${keyName(e.code)} can't be used. Press another key, or Esc to keep the old one.`);return}this.wait=null;this.draw();this.focus(a,i)},true);
     o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a){this.wait=[b.dataset.a,+b.dataset.i];this.draw();this.focus(...this.wait)}else if(b.id==='okeys'){this.wait=null;this.k.reset();this.draw()}else if(b.id==='osound'){this.g.snd.quiet=!this.g.snd.quiet;this.g.snd.hush();this.draw()}else if(b.id==='omusic'){this.g.music.next();this.draw()}else if(b.id==='odone')this.close()});
-    $('#opt').addEventListener('click',()=>this.show());this.hint()}
+    this.hint()}
   get open(){return!$('#options').hidden}
   show(){this.wait=null;$('#menu').hidden=true;$('#options').hidden=false;this.draw();$('#odone').focus({focusVisible:false})}
-  close(){this.wait=null;this.grab();$('#options').hidden=true;$('#menu').hidden=false;$('#opt').focus({focusVisible:false})}
+  close(){this.wait=null;this.grab();$('#options').hidden=true;$('#menu').hidden=false;$('#opt')?.focus({focusVisible:false})}
   focus(a,i){$(`#options [data-a="${a}"][data-i="${i}"]`)?.focus()}
   note(s){$('#onote').textContent=s}
   hint(){$('#vw kbd').textContent=keyName(this.k.set.view.find(Boolean));}

@@ -71,7 +71,7 @@ export class Pads{
     const r=c.getBoundingClientRect(),gap=(a0,a1,b0,b1)=>Math.max(0,b0-a1,a0-b1);let best=null,bs=1e9;for(const e of L){if(e===c)continue;const q=e.getBoundingClientRect(),f=x?(x>0?q.left-r.right:r.left-q.right):(y>0?q.top-r.bottom:r.top-q.bottom);if(f<-3)continue;const o=x?gap(r.top,r.bottom,q.top,q.bottom):gap(r.left,r.right,q.left,q.right);if(x&&o>0)continue;const s=Math.max(f,0)+o*3+Math.abs(x?q.top-r.top:q.left-r.left)*.05;if(s<bs){bs=s;best=e}}
     this.focus(best||L[(L.indexOf(c)+(x+y)+L.length)%L.length])}
   ok(){const L=this.spots(),c=document.activeElement;if(!L.length)return;if(!L.includes(c)||!document.body.classList.contains('padnav'))this.focus(L.includes(c)?c:this.first(L));else if(c.type!=='range')c.click()}
-  no(){const L=this.spots();(L.find(e=>e.hasAttribute('data-back'))||L.find(e=>e.id==='back'))?.click()}
+  no(){const L=this.spots();const b=L.find(e=>e.hasAttribute('data-back'))||L.find(e=>e.id==='back');if(b)b.click();else if(!$('#menu').hidden)this.g.hud.pages.back()}
   // arcade panels often act as a keyboard, so arrows, Enter and the usual first button and start keys work in menus too
   keys(){let solo=false;const nav=()=>document.body.classList.contains('padnav'),stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
     addEventListener('keydown',e=>{if(this.wiz){stop(e);if(e.code==='Escape')this.end();else if(e.code==='Enter'&&!e.repeat)this.skip();return}
@@ -106,7 +106,7 @@ export class Pads{
     if(busy||show)w.since=t;const left=(opt?9:45)-(t-w.since)/1e3;if(opt)this.note(`Step ${w.i+1} of ${w.steps.length}. Skipping in ${Math.max(1,Math.ceil(left))}`);if(left<=0)opt?this.skip():this.end()}
 
   // ---- the section on the options page ----
-  panel(){let h=$('#padset');if(!h){const p=$('#pick');if(!p)return;h=document.createElement('div');h.id='padset';p.append(h)}const had=h.contains(document.activeElement)&&document.activeElement.dataset.p,S=this.S,ks=[...new Set(this.on.flatMap(d=>d.sets.length?d.sets.map(s=>s.kind):[this.kind(d)]))];if(!ks.length)ks.push('stick');h.textContent='';
+  panel(){let h=$('#padset');if(!h)return;const had=h.contains(document.activeElement)&&document.activeElement.dataset.p,S=this.S,ks=[...new Set(this.on.flatMap(d=>d.sets.length?d.sets.map(s=>s.kind):[this.kind(d)]))];if(!ks.length)ks.push('stick');h.textContent='';
     const add=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;h.append(e);return e};add('h2','Controllers and wheels');
     if(this.blocked)add('p','This browser is not letting the game see controllers. Try Chrome or Edge.');else if(!this.on.length)add('p','None found. Plug one in and press any button on it.');
     else for(const d of this.on)add('p',`${name(d.p)}: ${d.set?'using your set-up':d.p.mapping==='standard'?'ready':'needs setting up'}`);
