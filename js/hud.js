@@ -4,12 +4,9 @@ const $=q=>document.querySelector(q),fmt=t=>{if(!t)return'-:--.--';const m=Math.
 export class HUD{
   constructor(g){this.g=g;const seg=[];for(let i=0;i<34;i++){const a=(-210+i*240/33)*Math.PI/180;seg.push(`<line x1="${100+78*Math.cos(a)}" y1="${100+78*Math.sin(a)}" x2="${100+93*Math.cos(a)}" y2="${100+93*Math.sin(a)}"/>`)}$('#rev').innerHTML=seg.join('');this.seg=[...$('#rev').children];
     this.pages=new Menu(g);
-    $('#vw').addEventListener('click',e=>{g.setView(g.view+1);e.currentTarget.blur()});
     $('#again').addEventListener('click',()=>{$('#finish').hidden=true;g.start()});$('#back').addEventListener('click',()=>{$('#finish').hidden=true;g.menu()})}
   sync(){this.pages.sync()}
   ghost(g){if(g.state==='menu')this.pages.sync()}
-  // name the camera on its button, and briefly in the middle when it changes mid-race
-  view(n,quiet){$('#vn').textContent=n;if(!quiet){const v=$('#vw');v.classList.remove('on');void v.offsetWidth;v.classList.add('on')}}
   pace(fps,res,g,c,held){const n=Math.round(fps);$('#pace').textContent=`Last drive: ${n} frames a second, picture at ${Math.round(res*100)}% sharpness${this.gpu()}. A frame takes ${g?`the graphics chip ${(g*1e3).toFixed(1)} ms and `:''}the game ${(c*1e3).toFixed(1)} ms.`+(held?` Your browser or computer is limiting the game to ${n}. Plug in the charger, or turn off Energy saver in the browser’s settings.`:'')}
   // which graphics chip the browser is using, so a slow one can be spotted
   gpu(){if(this.chip===undefined){this.chip='';try{const gl=this.g.r.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),s=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL| vs_|,|$)/);this.chip=`, on ${(m?m[1]:s).trim().slice(0,48)}`}catch{}}return this.chip}
