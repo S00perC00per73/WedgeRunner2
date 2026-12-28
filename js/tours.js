@@ -5,7 +5,7 @@ import {store} from './ghost.js';
 export const TOURS=[
   {id:'uk',name:'UK Tour',stops:['folkestone','canterbury','downs','mill','lantern','raceway'],slack:[1.3,1.14],pace:[.88,1.02],tune:[0,1],prize:[1000,3000]},
   {id:'europe',name:'European Tour',needs:'uk',stops:['calais','paris','burgundy','annecy','galibier','monaco'],slack:[1.2,1.08],pace:[.96,1.02],tune:[1,2],prize:[2500,6000]}];
-export const PASS=3,SHARE=[1,.6,.4,.2,.15,.1],FREE=600;
+export const PASS=3,SHARE=[1,.6,.4,.2,.15,.1],FREE=600,FINE=.05; // FINE: what each person knocked over costs, as a share of the prize for a win
 // what each stage of a part does to a car, and what the stages cost
 export const PARTS={
   engine:{name:'Engine',does:'Speed and acceleration',top:.025,accel:.055},
@@ -29,6 +29,9 @@ export const medalTimes=(T,par)=>MEDALS.map(m=>m&&parTimes(T,par).at(-1)*m.at);
 const KEY='sgp87.tour',num=(v,a,b)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;
 const blank=()=>({v:1,n:0,money:0,place:{},best:{},medal:{},up:{},own:{}});
 const tidy=o=>{if(!o||o.v!==1)return null;const r=blank();r.n=num(o.n,0,1e9);r.money=Math.round(num(o.money,0,1e8));for(const[k,a,b]of[['place',1,6],['best',5,1200],['medal',0,3]])for(const c in o[k]||{})if(Number.isFinite(o[k][c]))r[k][c]=num(o[k][c],a,b);for(const c in o.up||{}){r.up[c]={};for(const p in PARTS)r.up[c][p]=Math.round(num(o.up[c]?.[p],0,COST.length))}for(const c in o.own||{})if(o.own[c])r.own[c]=1;if(typeof o.car==='string')r.car=o.car;return r};
+export const fineOf=(t,c)=>Math.round((t?stopOf(t,c).prize:FREE)*FINE/10)*10;
+// the row that takes the fines off a race's winnings. It never takes more than the race paid, so money already saved is safe
+export const fined=(rows,t,c,hits)=>{const won=rows.reduce((a,r)=>a+r[1],0),f=Math.min(won,hits*fineOf(t,c));return f?[[`${hits} ${hits>1?'people':'person'} knocked over${f<hits*fineOf(t,c)?', all winnings gone':''}`,-f]]:[]};
 export class Book{
   constructor(){let o=null;try{o=tidy(JSON.parse(localStorage.getItem(KEY)))}catch{}this.d=o||blank();this.cloud=null}
   // the copy kept with the person's account wins if more has been done there; nothing is sent until it has been read
@@ -50,7 +53,8 @@ export class Book{
   next(t,has){const L=t.stops.filter(has);return L.find(c=>!this.passed(c))||L.at(-1)}
   lap(c,t,T,par){const old=this.d.best[c];if(old&&t>=old)return null;this.d.best[c]=t;const L=medalTimes(T,par);let m=0;for(let k=1;k<4;k++)if(t<=L[k])m=k;const was=this.d.medal[c]||0;let pays=0;if(m>was){for(let k=was+1;k<=m;k++)pays+=MEDALS[k].pays;this.d.medal[c]=m;this.d.money+=pays}this.save();return m>was?{m,pays}:null}
   // result of a race: rows to show, already added to the money
-  settle(t,c,pos,left,D){const s=t&&stopOf(t,c),rows=[];if(s){rows.push(['Prize money',Math.round(s.prize*SHARE[pos-1]/10)*10]);if(left>=1)rows.push([`${Math.floor(left)} seconds left on the clock`,Math.floor(left)*10]);if(D<.1&&pos<=PASS)rows.push(['Car kept tidy',Math.round(s.prize*.015)*10])}else rows.push(['Prize money',FREE*SHARE[pos-1]]);
-    if(s&&!(this.d.place[c]<=pos))this.d.place[c]=pos;for(const r of rows)this.d.money+=r[1];this.save();return rows}
-  comfort(n){const p=n*50;if(p){this.d.money+=p;this.save()}return p}
+  settle(t,c,pos,left,D,hits=0){const s=t&&stopOf(t,c),rows=[];if(s){rows.push(['Prize money',Math.round(s.prize*SHARE[pos-1]/10)*10]);if(left>=1)rows.push([`${Math.floor(left)} seconds left on the clock`,Math.floor(left)*10]);if(D<.1&&pos<=PASS)rows.push(['Car kept tidy',Math.round(s.prize*.015)*10])}else rows.push(['Prize money',FREE*SHARE[pos-1]]);
+    rows.push(...fined(rows,t,c,hits));if(s&&!(this.d.place[c]<=pos))this.d.place[c]=pos;for(const r of rows)this.d.money+=r[1];this.save();return rows}
+  // out of time: a little for each checkpoint reached, less any fines
+  comfort(n,t,c,hits=0){if(!n)return[];const rows=[[`${n} checkpoint${n>1?'s':''} reached`,n*50]];rows.push(...fined(rows,t,c,hits));for(const r of rows)this.d.money+=r[1];this.save();return rows}
 }

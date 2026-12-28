@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CIRCUITS,patch} from './world.js';
 import {MODELS} from './cars.js';
 import {canvas,toTex} from './tex.js';
-import {TOURS,PARTS,COST,PASS,MEDALS,Book,priceOf,tuned,level,stopOf,parTimes,medalTimes} from './tours.js';
+import {TOURS,PARTS,COST,PASS,MEDALS,Book,priceOf,tuned,level,stopOf,parTimes,medalTimes,fineOf} from './tours.js';
 const $=q=>document.querySelector(q),has=c=>!!CIRCUITS[c],gbp=n=>'£'+Math.round(n).toLocaleString('en-GB'),ord=n=>n+(['','st','nd','rd'][n]||'th'),clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 const LAUNCH=10; // seconds on top of the first stretch, for the grid and pulling away
 export class Tour{
@@ -31,22 +31,24 @@ export class Tour{
   show(){if(this.tour&&this.W!==this.g.W)this.build();if(this.gates&&this.W===this.g.W)this.gates.visible=!!this.tour}
   // seconds allowed between two points, in metres from the start line
   allow(a,b){const P=parTimes(this.T,this.par),f=u=>{const q=Math.min(this.T.N,Math.max(0,Math.round(u/this.T.ds)));return P[q]};return(f(b)-f(a))*this.slack}
-  start(){this.out=false;this.bonus=[];this.won=0;const on=!!this.tour;$('#clk').hidden=!on;if(!on)return;this.slack=stopOf(this.tour,this.g.circuit).slack;this.k=0;this.hit=0;this.left=LAUNCH+this.allow(0,this.at[0]);this.tick()}
+  start(){this.out=false;this.bonus=[];this.won=0;this.hurt=0;const on=!!this.tour;$('#clk').hidden=!on;if(!on)return;this.slack=stopOf(this.tour,this.g.circuit).slack;this.k=0;this.hit=0;this.left=LAUNCH+this.allow(0,this.at[0]);this.tick()}
   tick(){const n=Math.max(0,Math.ceil(this.left)),e=$('#clk');if(n!==this.sec){this.sec=n;$('#clk b').textContent=n;e.classList.toggle('low',n<=10);if(n<=5&&n>0&&this.g.state==='race')this.g.snd.beep(660,.12,.25)}}
   step(dt){const g=this.g,m=g.me;if(!this.tour||g.state!=='race')return;this.left-=dt;const n=this.at.length,L=this.T.len,lap=Math.floor(this.k/n),i=this.k%n;
     if(m.prog>=lap*L+this.at[i]){this.k++;this.hit++;const j=this.k%n,add=this.allow(j?this.at[j-1]:0,this.at[j]);this.left+=add;this.pop($('#clk i'),'+'+Math.round(add));g.snd.beep(j?760:990,.18,.3)}
     if(this.left<=0){this.left=0;this.out=true;g.state='done';this.fail()}this.tick()}
   // a timed lap, in any mode
   lap(t){const c=this.g.circuit,r=this.book.lap(c,t,this.T,this.par);if(r){this.bonus.push([`${MEDALS[r.m].name} medal lap, ${clock(t)}`,r.pays]);this.toast(`${MEDALS[r.m].name} medal! ${gbp(r.pays)}`,r.m)}}
+  // the player has knocked somebody over. Fines come off the winnings at the end, so chasing the ghost, which pays nothing, has none
+  knock(){const g=this.g;if(g.state!=='race'||g.solo)return;const n=++this.hurt;this.toast(`${n>1?n+' people':'Person'} hit: ${gbp(n*fineOf(this.tour,g.circuit))} fine`,'f')}
   toast(s,m){const e=$('#tst');e.className=m?'m'+m:'';this.pop(e,s)}
   pop(e,s){e.textContent=s;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
   // ---- results
-  sheet(title,note,rows,o){$('#tst').classList.remove('on');$('#clk').hidden=true;$('#finish').hidden=false;$('#fpos').textContent=title;$('#fb').textContent=note;const total=rows.reduce((a,r)=>a+r[1],0),d=$('#fr');d.innerHTML='';for(const[a,b,k]of[...rows.map(r=>[r[0],'+'+gbp(r[1])]),...(total?[['You now have',gbp(this.book.d.money),'sum']]:[])]){const p=document.createElement('p'),i=document.createElement('span'),v=document.createElement('b');i.textContent=a;v.textContent=b;p.className=k||'';p.append(i,v);d.append(p)}
+  sheet(title,note,rows,o){$('#tst').classList.remove('on');$('#clk').hidden=true;$('#finish').hidden=false;$('#fpos').textContent=title;$('#fb').textContent=note;const d=$('#fr');d.innerHTML='';for(const[a,b,k]of[...rows.map(r=>[r[0],(r[1]<0?'−':'+')+gbp(Math.abs(r[1])),r[1]<0?'fine':'']),...(rows.length?[['You now have',gbp(this.book.d.money),'sum']]:[])]){const p=document.createElement('p'),i=document.createElement('span'),v=document.createElement('b');i.textContent=a;v.textContent=b;p.className=k||'';p.append(i,v);d.append(p)}
     const n=$('#next');n.hidden=!o.next;if(o.next){n.textContent=`Next stop: ${CIRCUITS[o.next].name}`;n.dataset.c=o.next}$('#again').textContent=o.again;$('#again').classList.toggle('main',!o.next);$('#back').textContent=this.tour?'Garage and tour':'Garage, car or circuit'}
-  finish(order,m){const g=this.g,t=this.tour,c=g.circuit,pos=order.indexOf(m)+1,first=t&&!this.book.passed(c),was=t&&TOURS.filter(q=>this.book.open(q,has)),rows=[...this.book.settle(t,c,pos,this.left,m.D),...this.bonus];let note=`Best lap ${clock(m.best)}. `;let next=null;
+  finish(order,m){const g=this.g,t=this.tour,c=g.circuit,pos=order.indexOf(m)+1,first=t&&!this.book.passed(c),was=t&&TOURS.filter(q=>this.book.open(q,has)),rows=[...this.book.settle(t,c,pos,this.left,m.D,this.hurt),...this.bonus];let note=`Best lap ${clock(m.best)}. `;let next=null;
     if(t){const L=t.stops.filter(has),i=L.indexOf(c),ok=pos<=PASS;next=this.book.passed(c)&&L[i+1]||null;if(!ok)note+=next?'':`Finish in the top three to ${L[i+1]?'open '+CIRCUITS[L[i+1]].name:'complete the '+t.name}.`;else if(first&&next)note+=`${CIRCUITS[next].name} is open.`;else if(first&&this.book.done(t,has)){const u=TOURS.find(q=>!was.includes(q)&&q.stops.some(has)&&this.book.open(q,has));note+=`You have completed the ${t.name}!${u?` The ${u.name} is open.`:''}`;if(u)next=null}}
     this.sheet(`You finished ${ord(pos)}`,note,rows,{next,again:'Race again'})}
-  fail(){const p=this.book.comfort(this.hit);this.sheet('Out of time','Reach each checkpoint before the countdown ends. Upgrades from the garage will help.',[...(p?[[`${this.hit} checkpoint${this.hit>1?'s':''} reached`,p]]:[]),...this.bonus],{again:'Try again'})}
+  fail(){this.sheet('Out of time','Reach each checkpoint before the countdown ends. Upgrades from the garage will help.',[...this.book.comfort(this.hit,this.tour,this.g.circuit,this.hurt),...this.bonus],{again:'Try again'})}
   async onward(){$('#finish').hidden=true;const g=this.g;g.menu();await g.load($('#next').dataset.c);g.hud.sync()}
   // ---- the start button does whatever the chosen car needs
   go(){const g=this.g,m=MODELS[g.choice];if(g.state!=='menu'||!$('#load').hidden)return;if(this.tour&&!this.book.owns(g.choice,m)){if(this.book.buyCar(g.choice,m))g.hud.sync();return}this.book.d.car=g.choice;this.book.local();g.start()}

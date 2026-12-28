@@ -12,6 +12,7 @@ A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://git
 - **European Tour:** Calais, Paris, Burgundy, Annecy, the Galibier and Monaco. It opens once you complete the UK Tour.
 - **Free race** and **Chase your ghost**, a solo run against your own best lap.
 - **Eight cars.** Four are yours from the start and four are bought with prize money. Upgrade engine, tyres, brakes and bodywork, and choose colours and stickers.
+- Mind the spectators: everyone you knock over costs you a fine.
 - Crash damage, breakable street furniture, jumps, and a passenger who has opinions about your driving.
 
 ![Racing](screenshots/air-over-the-bridge.jpg)
