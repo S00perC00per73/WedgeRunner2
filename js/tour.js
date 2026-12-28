@@ -33,6 +33,8 @@ export class Tour{
   show(){if(this.tour&&this.W!==this.g.W)this.build();if(this.gates&&this.W===this.g.W)this.gates.visible=!!this.tour}
   // seconds allowed between two points, in metres from the start line
   allow(a,b){const P=parTimes(this.T,this.par),f=u=>{const q=Math.min(this.T.N,Math.max(0,Math.round(u/this.T.ds)));return P[q]};return(f(b)-f(a))*this.slack}
+  // the line under the track's name in the helicopter shot
+  caption(){const t=this.tour,g=this.g;return t?`${t.name}, stop ${t.stops.indexOf(g.circuit)+1} of ${t.stops.length}`:g.solo?'Time attack with ghost':`Free play, ${g.W.C.laps} laps`}
   start(){this.out=false;this.bonus=[];this.won=0;this.hurt=0;const on=!!this.tour;$('#clk').hidden=!on;if(!on)return;this.slack=stopOf(this.tour,this.g.circuit).slack;this.k=0;this.hit=0;this.left=LAUNCH+this.allow(0,this.at[0]);this.tick()}
   tick(){const n=Math.max(0,Math.ceil(this.left)),e=$('#clk');if(n!==this.sec){this.sec=n;$('#clk b').textContent=n;e.classList.toggle('low',n<=10);if(n<=5&&n>0&&this.g.state==='race')this.g.snd.beep(660,.12,.25)}}
   step(dt){const g=this.g,m=g.me;if(!this.tour||g.state!=='race')return;this.left-=dt;const n=this.at.length,L=this.T.len,lap=Math.floor(this.k/n),i=this.k%n;

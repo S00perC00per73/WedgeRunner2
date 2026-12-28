@@ -17,3 +17,4 @@
   #title.go #tgo{animation:wr-hit .12s 5 alternate}}
 #title.go .out{opacity:1;transition:opacity .45s .85s ease-in}
 @keyframes wr-in{from{transform:translateX(-115%) skewX(-24deg)}}@keyframes wr-two{from{transform:scale(2.6);opacity:0}}@keyframes wr-sub{from{opacity:0;transform:translateY(14px)}}@keyframes wr-wait{50%{opacity:.35}}@keyframes wr-hit{to{opacity:.15}}@keyframes wr-shine{0%{opacity:.75;transform:translateX(0)}100%{opacity:.75;transform:translateX(1520px)}}
+#ver{position:absolute;right:18px;bottom:14px;font-size:18px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000c}

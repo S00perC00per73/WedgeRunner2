@@ -33,7 +33,7 @@ export class Menu{
     if(d.go)return this.show(d.go);
     if(b.id==='stk')g.stickers?.open(g.choice);else if(b.id==='opt')g.options.show();else if(b.id==='go')this.start()}
   // the start button does whatever the chosen car needs
-  start(){const g=this.g,m=MODELS[g.choice],B=this.B;if(!$('#load').hidden)return;if(g.tour.tour&&!B.owns(g.choice,m)){if(B.buyCar(g.choice,m))this.sync();return}B.d.car=g.choice;B.local();g.start()}
+  start(){const g=this.g,m=MODELS[g.choice],B=this.B;if(!$('#load').hidden)return;if(g.tour.tour&&!B.owns(g.choice,m)){if(B.buyCar(g.choice,m))this.sync();return}B.d.car=g.choice;B.local();g.start(true)}
   // redrawing the buttons must not lose the player's place among them
   sync(){if(!this.page||!this.g.me)return;const f=document.activeElement,p=$('#page'),k=p.contains(f)&&(f.id?'#'+f.id:Object.entries(f.dataset).filter(([k])=>KEEP.test(k)).map(([k,v])=>`[data-${k}="${v}"]`)[0]);$('#menu').dataset.page=this.page;p.innerHTML=this['_'+this.page]();if(k)p.querySelector(k)?.focus({preventScroll:true})}
   head(t,s=''){return`<header class="top"><button type="button" data-back>Back</button><h1>${t}</h1></header>${s?`<p class="say">${s}</p>`:''}`}

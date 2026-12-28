@@ -8,5 +8,5 @@ export class Grip{
   // focus goes to the picture, which is always there, rather than to a button that is about to be hidden
   take(){window.focus();this.view.focus({preventScroll:true});this.box.hidden=document.hasFocus()}
   // true while the race should wait. With a controller plugged in the race carries on without the keyboard
-  away(){const g=this.g,off=this.sure&&(g.state==='race'||g.state==='count')&&!document.hasFocus()&&!g.pads.on.length;if(this.box.hidden===off)this.box.hidden=!off;return off}
+  away(){const g=this.g,off=this.sure&&(g.state==='race'||g.state==='count'||g.state==='fly')&&!document.hasFocus()&&!g.pads.on.length;if(this.box.hidden===off)this.box.hidden=!off;return off}
 }

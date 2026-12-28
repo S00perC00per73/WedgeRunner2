@@ -19,7 +19,7 @@ export class Pads{
   constructor(g){this.g=g;this.on=[];this.know=new Map();this.was={};this.st=null;this.hit=0;this.fake=0;this.S={sets:[],sens:1,dead:{wheel:.02,stick:.14},shake:true};try{const o=JSON.parse(localStorage.getItem(KEY));if(o){Object.assign(this.S,o);this.S.sets=(o.sets||[]).filter(s=>s.map&&s.ids)}}catch{}
     this.msg=document.createElement('p');this.msg.id='padmsg';this.msg.hidden=true;this.msg.setAttribute('role','status');document.body.append(this.msg);this.keys();this.panel();this.scan()}
   save(){try{localStorage.setItem(KEY,JSON.stringify(this.S))}catch{}}
-  get driving(){return this.g.state==='race'||this.g.state==='count'}
+  get driving(){return this.g.state==='race'||this.g.state==='count'||this.g.state==='fly'}
   say(t,s=5){this.msg.textContent=t;this.msg.hidden=false;clearTimeout(this.mt);this.mt=setTimeout(()=>this.msg.hidden=true,s*1e3)}
   // what is plugged in now; n tells two of the same kind apart
   scan(){let L=[];try{L=[...(navigator.getGamepads?.()||[])].filter(p=>p&&p.connected!==false);this.blocked=!navigator.getGamepads}catch{this.blocked=true}const cnt={};
@@ -52,7 +52,8 @@ export class Pads{
     // a button still held from the last screen does nothing on the next one
     if(this.drv!==this.driving||this.hush){this.drv=this.driving;this.hush=false;this.held={...d};this.quiet=t+350}for(const a in this.held)if(!d[a])delete this.held[a];const hit=a=>d[a]&&!w[a]&&!this.held?.[a]&&t>this.quiet;
     if(ACTS.some(a=>d[a]&&!w[a])&&g.snd.c?.state==='suspended')g.snd.c.resume().catch(()=>{});
-    if(this.driving){g.padBack=d.back;if(hit('view'))g.setView(g.view+1);if(hit('pause'))this.press('Escape');if(d.again&&!this.held?.again){if(!this.ag)this.ag=t;else if(t-this.ag>700){this.ag=0;this.held.again=1;g.start()}}else this.ag=0}
+    if(g.fly.on){if(hit('pause'))this.press('Escape');else if(ACTS.some(hit))g.fly.skip()}
+    else if(this.driving){g.padBack=d.back;if(hit('view'))g.setView(g.view+1);if(hit('pause'))this.press('Escape');if(d.again&&!this.held?.again){if(!this.ag)this.ag=t;else if(t-this.ag>700){this.ag=0;this.held.again=1;g.start()}}else this.ag=0}
     else{for(const[a,x,y]of[['up',0,-1],['down',0,1],['l',-1,0],['r',1,0]]){if(!d[a]||this.held?.[a])continue;if(hit(a)){this.move(x,y);this.rep=t+420}else if(w[a]&&t>this.rep){this.move(x,y);this.rep=t+130}}
       if(hit('ok'))this.ok();else if(hit('no'))this.no();else if(hit('pause')&&g.state!=='menu')this.press('Escape');
       const raw=this.on.find(d=>!d.set&&d.p.mapping!=='standard'&&d.p.buttons.some(b=>b.pressed));if(!raw)this.hold=0;else if(!this.hold)this.hold=t;else if(t-this.hold>2000){this.hold=0;this.begin(this.kind(raw))}}

@@ -59,3 +59,5 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
 
 #grip{position:fixed;inset:0;width:100%;z-index:6;border:0;background:#0b0c1099;color:var(--cream);font:inherit;text-align:center;cursor:pointer}#grip b{display:block;font-size:72px;font-weight:900;line-height:1}#grip span{font-size:28px;font-weight:700}#grip[hidden]{display:none}#view:focus{outline:0}
 #fr .fine b,#tst.mf{color:#ff8a80}
+/* the helicopter shot */
+#fly{position:fixed;left:44px;bottom:36px;text-shadow:0 2px 12px #000a;pointer-events:none}#fly h2{margin:0;font:900 64px/1 SC,sans-serif}#fly p{margin:4px 0 14px;font-size:26px;font-weight:700;color:#ffd040}#fly small{font-size:18px}#fly[hidden]{display:none}@media(max-width:700px),(max-height:640px){#fly{left:18px;bottom:16px}#fly h2{font-size:42px}#fly p{font-size:20px}}

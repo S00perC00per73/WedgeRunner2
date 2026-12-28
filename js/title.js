@@ -1,13 +1,14 @@
 // The title screen: shows the opening scene and the logo until any key, button or tap, then hands over to the start menu.
 import {TitleScene,WINK} from './titlescene.js';
 import {WIDE,TALL,svg} from './logo.js';
+import {VERSION} from './version.js';
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
 // links that ask for a circuit, a car or a screenshot go straight there
 export const wanted=Q=>Q.get('title')!=='0'&&!['shot','c','ghost','tour','car'].some(k=>Q.has(k));
 // keys that belong to the browser or the computer rather than the game
 const NOT=/^(Tab|F\d+|Meta\w*|OS\w*|Alt\w*|Shift\w*|ControlRight|CapsLock|NumLock|ScrollLock|PrintScreen|ContextMenu|Audio\w*|Media\w*|Volume\w*|Launch\w*|Browser\w*|Fn\w*|Power|Sleep|WakeUp|Unidentified|)$/;
 export class Title{
-  constructor(g){this.g=g;this.beat=0;const e=this.el=document.createElement('section');e.id='title';e.setAttribute('aria-label','Title screen');e.innerHTML=`<h1 aria-label="Wedge Runner 2: Back on the Road"><span class="wide"><i class="glow"></i>${svg(WIDE,'w')}</span><span class="tall"><i class="glow"></i>${svg(TALL,'t')}</span></h1><button id="tgo" type="button" data-first>Press any button</button><i class="out"></i>`;document.body.append(e)}
+  constructor(g){this.g=g;this.beat=0;const e=this.el=document.createElement('section');e.id='title';e.setAttribute('aria-label','Title screen');e.innerHTML=`<h1 aria-label="Wedge Runner 2: Back on the Road"><span class="wide"><i class="glow"></i>${svg(WIDE,'w')}</span><span class="tall"><i class="glow"></i>${svg(TALL,'t')}</span></h1><button id="tgo" type="button" data-first>Press any button</button><small id="ver">Version ${VERSION}</small><i class="out"></i>`;document.body.append(e)}
   // resolves when the player starts
   async run(){const g=this.g,S=this.S=new TitleScene(g.r);this.fit=()=>this.size();addEventListener('resize',this.fit);this.k=1;this.ms=g.level>5?0:4;this.size();
     S.step(1/60);if(calm.matches)S.t=0;this.at=-1;this.hush();this.listen();const done=new Promise(r=>this.done=r);let last=0,n=0;this.age=calm.matches?9:0;this.dts=[];

@@ -14,6 +14,9 @@ export class Sound{
   scrape(){this.crash(.4)}
   bump(v){this.beep(70+Math.random()*30,.12,Math.min(.6,v*.06),'square')}
   beep(f,d=.22,g=.35,ty='sine'){if(!this.c)return;const t=this.c.currentTime;if(ty==='square'&&t-(this.lb||0)<.12)return;this.lb=t;const o=this.c.createOscillator(),q=this.c.createGain();o.type=ty;o.frequency.value=f;q.gain.setValueAtTime(g,t);q.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(q).connect(this.m);o.start();o.stop(t+d)}
+  // helicopter: a low beat about eleven times a second, with a whine over it. v is how near, 0 is gone
+  rotor(v){const c=this.c;if(!c||(!v&&!this.ro))return;if(!this.ro){const g=this.ro=c.createGain();g.gain.value=0;g.connect(this.m);const add=(fr,q,ty,lv,deep)=>{const s=c.createBufferSource(),p=c.createBiquadFilter(),a=c.createGain(),o=c.createOscillator(),w=c.createGain();s.buffer=this.nb;s.loop=true;p.type=ty;p.frequency.value=fr;p.Q.value=q;a.gain.value=lv;o.type='sawtooth';o.frequency.value=-11;w.gain.value=lv*deep;o.connect(w).connect(a.gain);s.connect(p).connect(a).connect(g);s.start();o.start();return[s,o]};this.rn=[...add(150,.9,'lowpass',1.6,1),...add(900,.8,'bandpass',.35,.8),...add(2600,6,'bandpass',.12,.2)]}
+    this.ro.gain.setTargetAtTime(v*.8,c.currentTime,v?.12:.3);if(!v){for(const n of this.rn)n.stop(c.currentTime+2);this.ro=null}}
   mute(){this.quiet=!this.quiet;this.hush()}
   hush(){if(this.m)this.m.gain.value=this.quiet?0:.28}
 }
