@@ -2,8 +2,8 @@
 import {CIRCUITS} from './world.js';
 import {MODELS} from './cars.js';
 import {TOURS,PARTS,COST,PASS,MEDALS,priceOf,tuned,level,stopOf,medalTimes,fineOf} from './tours.js';
-const $=q=>document.querySelector(q),has=c=>!!CIRCUITS[c],gbp=n=>'£'+Math.round(n).toLocaleString('en-GB'),ord=n=>n+(['','st','nd','rd'][n]||'th'),clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
-const MODES={tour:'Race the tour',ghost:'Time attack with ghost',race:'Free play'},KEEP=/^(tour|mode|track|car|part|go)$/;
+const $=q=>document.querySelector(q),has=c=>!!CIRCUITS[c],gbp=n=>'£'+Math.round(n).toLocaleString('en-GB'),ord=n=>n+(['','st','nd','rd'][n]||'th'),clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'),lap=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
+const MODES={tour:'Race the tour',ghost:'Time attack with ghost',race:'Free play'},KEEP=/^(tour|mode|track|car|part|go|see)$/;
 const pic=c=>`<img src="img/tracks/${c}.webp" alt="" width="480" height="240">`;
 export class Menu{
   constructor(g){this.g=g;this.page='';const m=$('#menu');
@@ -16,7 +16,7 @@ export class Menu{
   show(p){this.page=p;this.sync();$('#page').scrollTop=0;if(document.body.classList.contains('padnav'))this.first()?.focus({preventScroll:true})}
   first(){return $('#page [data-first]:not(:disabled)')||$('#page button:not(:disabled)')}
   // going back from the first page is left to whatever the game is running in
-  back(){const up={mode:'home',track:this.mode==='tour'?'car':'mode',car:this.now==='tour'?'mode':'track',garage:'car'}[this.page];if(this.busy)return;if(up)this.show(up);else dispatchEvent(new Event('menu-out'))}
+  back(){const up={mode:'home',track:this.mode==='tour'?'car':'mode',car:this.now==='tour'?'mode':'track',garage:'car',times:this.from}[this.page];if(this.busy)return;if(up)this.show(up);else dispatchEvent(new Event('menu-out'))}
   // the Enter key with nothing highlighted does the obvious thing
   enter(){const b=this.first();if(b&&!$('#menu').hidden)this.press(b)}
   async use(t,solo,c){this.busy=true;try{await this.g.tour.use(t,solo,c)}finally{this.busy=false}this.show('car')}
@@ -27,6 +27,8 @@ export class Menu{
     if(d.track)return this.use(this.mode==='tour'?this.at:null,this.mode==='ghost',d.track);
     if(d.car){if(d.car!==g.choice)g.field(d.car);return this.sync()}
     if(d.part){if(this.B.upgrade(g.choice,d.part)){g.me.m=tuned(MODELS[g.choice],this.B.up(g.choice));g.snd.beep(620,.1,.2)}return this.sync()}
+    if(d.go==='times'){this.from=this.page;const L=this.at.stops;if(!L.includes(this.look))this.look=L.includes(g.circuit)?g.circuit:L.find(has);return this.show('times')}
+    if(d.see){this.look=d.see;return this.sync()}
     if(d.go==='stops'){this.mode='tour';this.at=g.tour.tour;return this.show('track')}
     if(d.go)return this.show(d.go);
     if(b.id==='stk')g.stickers?.open(g.choice);else if(b.id==='opt')g.options.show();else if(b.id==='go')this.start()}
@@ -37,11 +39,13 @@ export class Menu{
   head(t,s=''){return`<header class="top"><button type="button" data-back>Back</button><h1>${t}</h1></header>${s?`<p class="say">${s}</p>`:''}`}
   medal(c){const m=this.B.d.medal[c];return m?`<i class="m${m}" role="img" aria-label="${MEDALS[m].name} medal"></i>`:''}
   // ---- pages, one method each
-  _home(){const B=this.B;return`<header><h1>Wedge Runner <em>2</em></h1><p id="sub">Back on the Road</p></header><div class="cards two">`+TOURS.map(t=>{const L=t.stops.filter(has),n=L.filter(c=>B.passed(c)).length;return`<button type="button" data-tour="${t.id}"${t===this.at?' data-first':''}>${pic(L[0])}<b>${t.name}</b><small>${CIRCUITS[L[0]].name} to ${CIRCUITS[L.at(-1)].name}</small><small>${n?`${n} of ${L.length} stops passed`:`${L.length} tracks`}</small></button>`}).join('')+'</div><div class="row"><button type="button" id="opt">Options</button></div>'}
+  _home(){const B=this.B;return`<header><h1>Wedge Runner <em>2</em></h1><p id="sub">Back on the Road</p></header><div class="cards two">`+TOURS.map(t=>{const L=t.stops.filter(has),n=L.filter(c=>B.passed(c)).length;return`<button type="button" data-tour="${t.id}"${t===this.at?' data-first':''}>${pic(L[0])}<b>${t.name}</b><small>${CIRCUITS[L[0]].name} to ${CIRCUITS[L.at(-1)].name}</small><small>${n?`${n} of ${L.length} stops passed`:`${L.length} tracks`}</small></button>`}).join('')+'</div><div class="row"><button type="button" data-go="times">Top lap times</button><button type="button" id="opt">Options</button></div>'}
   modes(t){const B=this.B,open=B.open(t,has),done=B.done(t,has),need=TOURS.find(q=>q.id===t.needs);return[['tour',open,!open?`Finish the ${need.name} to open this.`:done?'Every stop passed. Race any of them again for prize money.':`Next stop: ${CIRCUITS[B.next(t,has)].name}. Beat the clock, finish in the top three and win prize money.`],['ghost',true,'Drive alone against a ghost of your own best lap.'],['race',true,'Race five rivals on any track, with no countdown.']]}
   _mode(){const L=this.modes(this.at),f=L.find(q=>q[1])[0];return this.head(this.at.name)+'<div class="list">'+L.map(([k,ok,s])=>`<button type="button" data-mode="${k}"${ok?'':' disabled'}${k===f?' data-first':''}><b>${MODES[k]}</b><small>${s}</small></button>`).join('')+'</div>'}
   _track(){const t=this.at,B=this.B,tour=this.mode==='tour',on=t.stops.includes(this.g.circuit)?this.g.circuit:t.stops.find(has);
-    return this.head(tour?`${t.name}: choose a stop`:'Choose a track',tour?'':`${t.name}, ${MODES[this.mode].toLowerCase()}`)+'<div class="cards">'+t.stops.map((c,i)=>{const ok=has(c)&&(!tour||B.can(t,c,has)),p=B.d.place[c],b=B.d.best[c],s=!has(c)?'Coming soon':tour?!ok?'Locked':p?`${p<=PASS?'Passed':'Best'}, ${ord(p)}`:'Open':b?`Best lap ${clock(b)}`:'No lap time yet';return`<button type="button" ${ok?`data-track="${c}"`:'disabled'}${c===on&&ok?' data-first':''}>${pic(c)}<b>${tour?i+1+'. ':''}${has(c)?CIRCUITS[c].name:'Tour final'}</b><small>${this.medal(c)}${s}</small></button>`}).join('')+'</div>'}
+    return this.head(tour?`${t.name}: choose a stop`:'Choose a track',tour?'':`${t.name}, ${MODES[this.mode].toLowerCase()}`)+'<div class="cards">'+t.stops.map((c,i)=>{const ok=has(c)&&(!tour||B.can(t,c,has)),p=B.d.place[c],b=B.d.best[c],s=!has(c)?'Coming soon':tour?!ok?'Locked':p?`${p<=PASS?'Passed':'Best'}, ${ord(p)}`:'Open':b?`Best lap ${clock(b)}`:'No lap time yet';return`<button type="button" ${ok?`data-track="${c}"`:'disabled'}${c===on&&ok?' data-first':''}>${pic(c)}<b>${tour?i+1+'. ':''}${has(c)?CIRCUITS[c].name:'Tour final'}</b><small>${this.medal(c)}${s}</small></button>`}).join('')+'</div><div class="row far"><button type="button" data-go="times">Top lap times</button></div>'}
+  _times(){const c=this.look,L=this.B.top(c),day=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+    return this.head('Top lap times')+'<div class="tabs">'+TOURS.flatMap(t=>t.stops.filter(has)).map(k=>`<button type="button" data-see="${k}" aria-pressed="${k===c}"${k===c?' data-first':''}>${CIRCUITS[k].name}</button>`).join('')+`</div><h2>${CIRCUITS[c].name}</h2>`+(L.length?`<table><thead><tr><th></th><th>Player</th><th>Lap</th><th>Car</th><th>Date</th></tr></thead><tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${l.by||''}</td><td>${lap(l.t)}</td><td>${MODELS[l.car]?.name||''}</td><td>${day(l.on)}</td></tr>`).join('')}</tbody></table>`:'<p class="say">No laps here yet. Any full lap you finish goes in the table.</p>')}
   bars(m){return'<div class="bars">'+[['Speed',(m.top-90)/115],['Acceleration',(m.accel-.55)/.86],['Handling',(m.turn*m.grip-.7)/.7]].map(([n,v])=>`<div><i>${n}</i><s><u style="width:${Math.round(Math.max(0,Math.min(1,v))*100)}%"></u></s></div>`).join('')+'</div>'}
   _car(){const g=this.g,B=this.B,t=g.tour.tour,C=CIRCUITS[g.circuit],m=MODELS[g.choice],up=B.up(g.choice),q=tuned(m,up),own=!t||B.owns(g.choice,m),M=medalTimes(g.W.T,C.par),cost=priceOf(m),short=!own&&B.d.money<cost;let s;
     if(t){const L=t.stops.filter(has),i=t.stops.indexOf(g.circuit),n=L[L.indexOf(g.circuit)+1];s=`${t.name}, stop ${i+1} of ${t.stops.length}. The top three ${n?'open '+CIRCUITS[n].name:'complete the tour'}. A win pays ${gbp(stopOf(t,g.circuit).prize)}.`}

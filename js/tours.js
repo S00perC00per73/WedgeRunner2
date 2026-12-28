@@ -27,8 +27,12 @@ export function parTimes(T,par,car={top:142,accel:.94}){if(T.par)return T.par;co
 export const medalTimes=(T,par)=>MEDALS.map(m=>m&&parTimes(T,par).at(-1)*m.at);
 // ---- what the player has won, bought and unlocked
 const KEY='sgp87.tour',num=(v,a,b)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;
-const blank=()=>({v:1,n:0,money:0,place:{},best:{},medal:{},up:{},own:{}});
-const tidy=o=>{if(!o||o.v!==1)return null;const r=blank();r.n=num(o.n,0,1e9);r.money=Math.round(num(o.money,0,1e8));for(const[k,a,b]of[['place',1,6],['best',5,1200],['medal',0,3]])for(const c in o[k]||{})if(Number.isFinite(o[k][c]))r[k][c]=num(o[k][c],a,b);for(const c in o.up||{}){r.up[c]={};for(const p in PARTS)r.up[c][p]=Math.round(num(o.up[c]?.[p],0,COST.length))}for(const c in o.own||{})if(o.own[c])r.own[c]=1;if(typeof o.car==='string')r.car=o.car;return r};
+const blank=()=>({v:1,n:0,money:0,place:{},best:{},medal:{},up:{},own:{},laps:{}});
+export const TOP=10; // how many laps each track's table keeps
+const tidy=o=>{if(!o||o.v!==1)return null;const r=blank();r.n=num(o.n,0,1e9);r.money=Math.round(num(o.money,0,1e8));for(const[k,a,b]of[['place',1,6],['best',5,1200],['medal',0,3]])for(const c in o[k]||{})if(Number.isFinite(o[k][c]))r[k][c]=num(o[k][c],a,b);for(const c in o.up||{}){r.up[c]={};for(const p in PARTS)r.up[c][p]=Math.round(num(o.up[c]?.[p],0,COST.length))}for(const c in o.own||{})if(o.own[c])r.own[c]=1;if(typeof o.car==='string')r.car=o.car;
+  for(const c in o.laps||{})if(Array.isArray(o.laps[c]))r.laps[c]=o.laps[c].filter(l=>l&&Number.isFinite(l.t)&&l.t>5&&l.t<1200).map(l=>({t:l.t,car:/^\w{1,24}$/.test(l.car)?l.car:'',on:num(l.on,0,1e14),...(/^[A-Z0-9-]{3}$/.test(l.by)?{by:l.by}:{})})).sort((a,b)=>a.t-b.t).slice(0,TOP);
+  // a best lap from before the tables were kept
+  for(const c in r.best)if(!r.laps[c]?.length)r.laps[c]=[{t:r.best[c],car:'',on:0}];return r};
 export const fineOf=(t,c)=>Math.round((t?stopOf(t,c).prize:FREE)*FINE/10)*10;
 // the row that takes the fines off a race's winnings. It never takes more than the race paid, so money already saved is safe
 export const fined=(rows,t,c,hits)=>{const won=rows.reduce((a,r)=>a+r[1],0),f=Math.min(won,hits*fineOf(t,c));return f?[[`${hits} ${hits>1?'people':'person'} knocked over${f<hits*fineOf(t,c)?', all winnings gone':''}`,-f]]:[]};
@@ -51,6 +55,11 @@ export class Book{
   can(t,c,has){if(!has(c)||!this.open(t,has))return false;const L=t.stops.filter(has),i=L.indexOf(c);return i===0||this.passed(c)||this.passed(L[i-1])}
   // where to carry on: the first stop not passed yet, or the last one
   next(t,has){const L=t.stops.filter(has);return L.find(c=>!this.passed(c))||L.at(-1)}
+  // the fastest laps on a track, best first; log() gives the place a new one takes, or 0
+  top(c){return this.d.laps[c]||[]}
+  log(c,t,car){const L=this.d.laps[c]||(this.d.laps[c]=[]),i=L.findIndex(l=>t<l.t),at=i<0?L.length:i;if(at>=TOP)return 0;L.splice(at,0,{t,car,on:Date.now()});L.length=Math.min(L.length,TOP);this.save();return at+1}
+  // put initials to laps already in the tables
+  sign(list,by){for(const q of list)for(const l of this.top(q.c))if(l.t===q.t&&!l.by)l.by=by;this.save()}
   lap(c,t,T,par){const old=this.d.best[c];if(old&&t>=old)return null;this.d.best[c]=t;const L=medalTimes(T,par);let m=0;for(let k=1;k<4;k++)if(t<=L[k])m=k;const was=this.d.medal[c]||0;let pays=0;if(m>was){for(let k=was+1;k<=m;k++)pays+=MEDALS[k].pays;this.d.medal[c]=m;this.d.money+=pays}this.save();return m>was?{m,pays}:null}
   // result of a race: rows to show, already added to the money
   settle(t,c,pos,left,D,hits=0){const s=t&&stopOf(t,c),rows=[];if(s){rows.push(['Prize money',Math.round(s.prize*SHARE[pos-1]/10)*10]);if(left>=1)rows.push([`${Math.floor(left)} seconds left on the clock`,Math.floor(left)*10]);if(D<.1&&pos<=PASS)rows.push(['Car kept tidy',Math.round(s.prize*.015)*10])}else rows.push(['Prize money',FREE*SHARE[pos-1]]);
