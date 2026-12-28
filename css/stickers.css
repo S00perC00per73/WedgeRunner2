@@ -1,0 +1,14 @@
+#stick{position:fixed;inset:0 auto 0 0;width:min(560px,100%);overflow-y:auto;padding:22px 34px 28px;background:#0b0c10e6}
+#stick header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}#stick h2{font:900 34px/1 SC,sans-serif;margin:0}#stick h3{font:700 20px SC,sans-serif;margin:16px 0 8px}
+#stick .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#stick .set{margin-top:10px}#stick .set>span{min-width:52px}
+#stick button{background:#ffffff14;min-height:44px;padding:7px 13px;font-weight:700}#stick button:hover{background:#ffffff26}#stick [aria-pressed=true],#stick [aria-pressed=true]:hover{background:var(--cream);color:var(--ink)}
+#stick .done{background:var(--red);font-size:21px;padding:7px 24px}#stick .done:hover{background:var(--red);filter:brightness(1.12)}
+#stick .sw{width:40px;padding:0;border:2px solid #ffffff40}#stick .sw:hover{filter:brightness(1.12)}#stick .sw[aria-pressed=true]{outline:3px solid var(--cream);outline-offset:2px}
+#stick .any{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 13px 4px 6px;background:#ffffff14;border-radius:3px;font-weight:700;cursor:pointer}#stick .any:hover{background:#ffffff26}#stick .any.on{background:var(--cream);color:var(--ink)}#stick .any:focus-within{outline:3px solid #ffc21a;outline-offset:2px}
+#stick .any input{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+#stick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-top:14px}
+#stick .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:8px 6px 6px;min-height:104px;font-weight:500;font-size:15px;line-height:1.15}#stick .tile canvas{width:100%;max-width:132px;height:auto}
+#stick .add b{font-size:44px;line-height:1;margin:auto}#stick p{margin:12px 0 0;padding:8px 12px;background:#ffc21a;color:#101216}
+@media(min-width:1500px) and (min-height:840px){#stick{zoom:1.3}}
+/* on a phone the car stays in view above the panel */
+@media(max-width:800px){#stick{inset:auto 0 0 0;width:100%;height:56%;padding:14px 16px 20px}#stick h2{font-size:24px}}

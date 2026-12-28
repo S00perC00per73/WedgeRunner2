@@ -1,1 +1,52 @@
-# WedgeRunner2
+# Wedge Runner 2: Back on the Road
+
+A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://github.com/S00perC00per73/WedgeRunner). Put the lime green wedge convertible, or another period car, round street circuits from Folkestone to Monaco.
+
+**Play:** https://s00perc00per73.github.io/WedgeRunner2/
+
+![Title screen](screenshots/title-screen.jpg)
+
+## Features
+
+- **UK Tour:** Folkestone, Canterbury, Bramley Downs, Ashworth Hill, Lantern Street (a wet London night) and the Thornby Park race circuit. Finish in the top three to open the next stop.
+- **European Tour:** Calais, Paris, Burgundy, Annecy, the Galibier and Monaco. It opens once you complete the UK Tour.
+- **Free race** and **Chase your ghost**, a solo run against your own best lap.
+- **Eight cars.** Four are yours from the start and four are bought with prize money. Upgrade engine, tyres, brakes and bodywork, and choose colours and stickers.
+- Crash damage, breakable street furniture, jumps, and a passenger who has opinions about your driving.
+
+![Racing](screenshots/air-over-the-bridge.jpg)
+
+## Controls
+
+| Action | Keyboard |
+| --- | --- |
+| Steer, accelerate, brake | Arrow keys or WASD |
+| Handbrake | Space |
+| Look behind | B |
+| Change view | C, or the number keys |
+| Restart | R |
+| Music on or off | N |
+| All sound on or off | M |
+| Back to the start page | Esc |
+
+Hold accelerate on the start line to rev, and go while it's in the green. Keys can be changed on the Options page, where gamepads, steering wheels and arcade panels are set up too.
+
+## Needs
+
+A desktop browser with WebGL 2, such as Chrome or Edge, and an internet connection. Prize money, best laps and stickers are saved in the browser you play in.
+
+On an arcade machine, start the browser with `--autoplay-policy=no-user-gesture-required` so the title music plays by itself.
+
+## Running it yourself
+
+There is no build step. Browsers won't load the game straight from a folder, so serve it: `python3 -m http.server`, then open http://localhost:8000.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![The European Tour](screenshots/european-tour.jpg) | ![Four of the cars](screenshots/cars.jpg) |
+
+## Credits
+
+Cars, brands and sponsors are made up. Third-party parts and their licences are listed in [CREDITS.md](CREDITS.md).

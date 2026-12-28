@@ -1,0 +1,2 @@
+const F=[['Anton','anton',400],['Alfa Slab One','alfa-slab-one',400],['Pacifico','pacifico',400],['Righteous','righteous',400],['Saira Condensed','saira-condensed',500],['Saira Condensed','saira-condensed',700],['Saira Condensed','saira-condensed',900]];
+export const fonts=()=>Promise.all(F.map(async([n,p,w])=>{try{const f=new FontFace(n,`url(https://cdn.jsdelivr.net/npm/@fontsource/${p}@${p==='righteous'?'6.0.0':'6.0.1'}/files/${p}-latin-${w}-normal.woff2)`,{weight:String(w)});await f.load();document.fonts.add(f)}catch(e){console.warn('font',n)}}));

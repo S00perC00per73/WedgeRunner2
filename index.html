@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wedge Runner 2: Back on the Road</title>
+<meta name="description" content="Wedge Runner 2: Back on the Road, a 3D arcade racing game set in the 1980s. Take a lime green wedge convertible or another period car round the UK Tour, from Folkestone to a race circuit, then on to Calais, Paris, the Alps and Monaco. Win money, upgrade cars, or chase the ghost of your own best lap, with keyboard, gamepad or steering wheel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/title.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
+<canvas id="view"></canvas>
+<section id="hud" hidden><p id="hint" hidden>Rev up, and go while it’s in the green</p><div id="tlc"><div id="pos">1</div><dl><dt>Lap</dt><dd id="lap">1/3</dd></dl></div><ol id="order"></ol>
+<div id="trc"><dl><dt>Lap time</dt><dd id="tl"></dd><dt>Best</dt><dd id="tb"></dd></dl><b id="gap" hidden></b></div>
+<svg id="map" viewBox="0 0 170 170" aria-hidden="true"></svg>
+<div id="spd"><svg viewBox="0 0 200 160" aria-hidden="true"><g id="rev"></g></svg><div><b id="mph">0</b><span>mph</span></div><i id="gear">1</i></div>
+<div id="dmg"><svg viewBox="0 0 60 104" role="img" aria-label="Car damage"><path id="zf" d="M12 30V16Q12 5 30 5T48 16V30L42 34H18Z"/><path id="zl" d="M10 33L17 37V70L10 74Z"/><path id="zR" d="M50 33L43 37V70L50 74Z"/><path id="zr" d="M12 77L18 73H42L48 77V90Q48 98 30 98T12 90Z"/></svg><span>Damage</span><b id="dp">0%</b></div>
+<button id="vw" type="button"><kbd>C</kbd><span>View</span><b id="vn"></b></button>
+<div id="clk" hidden><span>Time</span><b>0</b><i></i></div><p id="tst" role="status"></p>
+<div id="flash"></div></section>
+<main id="menu" hidden><header><h1>Wedge Runner <em>2</em></h1><p id="sub">Back on the Road</p></header><div id="pick"><h2>Mode</h2><div id="modes"></div><p id="gt"></p><h2 id="th">Circuit</h2><div id="tracks"></div><p id="place"></p><h2>Car</h2><div id="cars"></div><button id="go" data-first>Start race</button><button id="opt" type="button">Options</button><div id="side"><div id="spec"></div><div id="garage"></div></div></div></main>
+<section id="options" hidden><h1>Options</h1><div id="ocols"><div><h2>Keys</h2><div id="olist"></div><p id="onote" role="status"></p><button id="okeys" type="button">Put the usual keys back</button><div id="padset"></div></div><div><h2>Driving</h2><p>Hold accelerate on the start line to rev. The number keys pick a view while driving, and Esc returns to the start page. Gamepads work too.</p><h2>Sound</h2><button id="osound" type="button"></button> <button id="omusic" type="button"></button><h2>Picture</h2><p id="pace">The speed of your last drive will show here.</p><button id="odone" type="button" data-back data-first>Done</button></div></div></section>
+<section id="finish" hidden><h2 id="fpos"></h2><p id="fb"></p><div id="fr"></div><button id="next" hidden></button><button id="again">Race again</button><button id="back">Change car or circuit</button></section>
+<div id="load"><p>Closing the roads…</p></div>
+<script type="module">import {Game} from './js/game.js';const l=document.querySelector('#load p');addEventListener('error',e=>l.textContent='Could not start: '+e.message);(self.game=new Game()).boot().catch(e=>{console.error(e.stack);l.textContent='This needs a browser with WebGL 2 turned on. '+e.message;document.getElementById('load').hidden=false});</script>
+</body></html>
