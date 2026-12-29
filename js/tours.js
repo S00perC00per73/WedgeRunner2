@@ -4,7 +4,8 @@
 import {store} from './ghost.js';
 export const TOURS=[
   {id:'uk',name:'UK Tour',stops:['folkestone','canterbury','downs','mill','lantern','raceway'],slack:[1.3,1.14],pace:[.88,1.02],tune:[0,1],prize:[1000,3000]},
-  {id:'europe',name:'European Tour',needs:'uk',stops:['calais','paris','burgundy','annecy','galibier','monaco'],slack:[1.2,1.08],pace:[.96,1.02],tune:[1,2],prize:[2500,6000]}];
+  {id:'europe',name:'European Tour',needs:'uk',stops:['calais','paris','burgundy','annecy','galibier','monaco'],slack:[1.2,1.08],pace:[.96,1.02],tune:[1,2],prize:[2500,6000]},
+  {id:'usa',name:'USA Tour',needs:'europe',stops:['newyork','chicago','route66','monument','vegas','sanfran'],slack:[1.17,1.09],pace:[.99,1.04],tune:[2,3],prize:[4000,9000]}];
 export const PASS=3,SHARE=[1,.6,.4,.2,.15,.1],FREE=600,FINE=.05; // FINE: what each person knocked over costs, as a share of the prize for a win
 // what each stage of a part does to a car, and what the stages cost
 export const PARTS={

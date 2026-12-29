@@ -10,11 +10,13 @@ import stanmore from './cardata-stanmore.js';
 import skiddaw from './cardata-skiddaw.js';
 import belgrave from './cardata-belgrave.js';
 import halberd from './cardata-halberd.js';
-import {KITS} from './kits.js';
+import {KITS as OWN} from './kits.js';
+import {USA,DATA as FAR} from './usa.js';
 import {LINES} from './lines.js';
 import {canvas,toTex,rng} from './tex.js';
 import {makeRoadster} from './roadster.js';
 import {sticky,bareness} from './decal.js';
+const KITS={...OWN,...USA};
 const DATA={pennine,regent,falchion,stanmore,skiddaw,belgrave,halberd};
 export const MODELS={
   roadster:{name:'Tamar V8',tag:'Open-top wedge',engine:'3.5 litre V8',bhp:190,kg:1090,top:142,accel:.94,grip:.99,turn:1.06,year:1979},
@@ -52,7 +54,7 @@ function rpoly(x,P,r){x.beginPath();const n=P.length;for(let i=0;i<n;i++){const 
 // text on a face, unflipped. (px,py) centre in face metres
 function text(x,f,str,px,py,h,font,col,skew=0){x.save();x.translate(px,py);const flip=f===0||f===4?-1:1;x.scale(flip*h/100,-h/100);x.transform(1,0,-skew,1,0,0);x.font=font.replace('$','100px');x.textAlign='center';x.textBaseline='middle';x.fillStyle=col;x.fillText(str,0,0);x.restore()}
 function paintBody(model,o){
-  const D=DATA[model],M=D.meta,L=LINES[model],K=KITS[model];const mk=()=>{const c=canvas(W,H);return[c,painter(c)]};
+  const D=DATA[model]||FAR[model],M=D.meta,L=LINES[model],K=KITS[model];const mk=()=>{const c=canvas(W,H);return[c,painter(c)]};
   const[c,A]=mk(),[b,B]=mk(),[r,Rr]=mk();
   A.x.fillStyle=o.paint;A.x.fillRect(0,0,W,H);B.x.fillStyle='#808080';B.x.fillRect(0,0,W,H);Rr.x.fillStyle='#ffffff';Rr.x.fillRect(0,0,W,H);
   const black='#0b0b0c';
@@ -124,7 +126,8 @@ function lampTex(model,on){
     A.back(x=>{ribs(x,-.8,.6,1.6,.2,10);for(const s of[1,-1])[['#b10c12',.62],['#e0700c',.455]].forEach(([k,p])=>{const g=x.createRadialGradient(s*(p+.075),.70,.01,s*(p+.075),.70,.085);g.addColorStop(0,'#ff7a60');g.addColorStop(.35,k);g.addColorStop(1,k);x.fillStyle=g;x.beginPath();x.arc(s*(p+.075),.70,.072,0,7);x.fill();x.lineWidth=.008;x.strokeStyle='#777';x.stroke()})});
     E.back(x=>{for(const s of[1,-1]){x.fillStyle=on?'#ff1408':'#300';x.beginPath();x.arc(s*.695,.70,.068,0,7);x.fill()}})}
   return{map:toTex(c,{repeat:false}),em:toTex(e,{repeat:false})}}
-function plateTex(str,rear){const c=canvas(1024,220),x=c.getContext('2d');x.fillStyle=rear?'#f2c313':'#f1f0ea';x.fillRect(0,0,1024,220);x.strokeStyle='#15151555';x.lineWidth=5;x.strokeRect(12,12,1000,196);x.fillStyle='#101012';x.font='700 168px "Arial Narrow","Liberation Sans Narrow",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(str,512,120,920);return toTex(c,{repeat:false})}
+function plateTex(str,rear,state){if(state){const c=canvas(512,256),x=c.getContext('2d');x.fillStyle='#f3f1e8';x.fillRect(0,0,512,256);x.fillStyle='#1d3f98';x.fillRect(0,0,512,62);x.strokeStyle='#1d3f98';x.lineWidth=8;x.strokeRect(4,4,504,248);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='700 46px Arial';x.fillText(state,256,35,440);x.fillStyle='#b3151c';x.font='700 150px "Arial Narrow","Liberation Sans Narrow",Arial';x.fillText(str,256,164,470);return toTex(c,{repeat:false})}
+  const c=canvas(1024,220),x=c.getContext('2d');x.fillStyle=rear?'#f2c313':'#f1f0ea';x.fillRect(0,0,1024,220);x.strokeStyle='#15151555';x.lineWidth=5;x.strokeRect(12,12,1000,196);x.fillStyle='#101012';x.font='700 168px "Arial Narrow","Liberation Sans Narrow",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(str,512,120,920);return toTex(c,{repeat:false})}
 export function randomPlate(R){const A='ABCDEFGHJKLMNPRSTVWXY';const l=()=>A[R.i(0,A.length-1)];return`${'ABCDEF'[R.i(0,5)]}${R.i(100,989)} ${l()}${l()}${l()}`}
 // ---- wheels -------------------------------------------------------------
 const rb=(w,h,d,r=.008,s=3)=>new RoundedBoxGeometry(w,h,d,s,Math.min(r,w/2.01,h/2.01,d/2.01));
@@ -189,7 +192,7 @@ function trimMat(model,paint,acc){const t=new THREE.MeshPhysicalMaterial({color:
 const GIN=new THREE.MeshPhysicalMaterial({color:'#0c1210',roughness:.03,transparent:true,opacity:.05,envMapIntensity:.35,depthWrite:false,side:THREE.DoubleSide});
 // steering wheel that turns, and for the player's own car a trimmed cabin with working dials
 function wheelAndDials(car,o,m,sy,cz=0){const S=car.userData.shell,g=new THREE.Group(),b=[at(new THREE.TorusGeometry(.172,.0145,12,40),0,0,0)],spokes=o.model==='falchion'?[0,Math.PI,-Math.PI/2]:o.model==='pennine'?[0,Math.PI,-Math.PI/2]:[.12,Math.PI-.12,-1.1,-2.04];for(const a of spokes)b.push(at(rb(.155,.030,.010,.004).rotateZ(a),Math.cos(a)*.092,Math.sin(a)*.092,.008));b.push(at(rb(.105,.085,.03,.018),0,0,.008));
-  const wm=new THREE.Mesh(merge(b),M.black);g.add(wm);g.rotation.order='XYZ';g.position.set(-.33,m.cavY+.035+sy*.5,.245+cz);const tilt=.35;g.rotation.set(tilt,0,0);S.add(g);g.updateMatrix();car.userData.wheel={m:g.matrix.clone(),r:.172};if(!o.cabin){car.userData.gauges=st=>{g.rotation.z=-st*1.9*-1};return}
+  const wm=new THREE.Mesh(merge(b),M.black);g.add(wm);g.rotation.order='XYZ';g.position.set(KITS[o.model]?.lhd?.33:-.33,m.cavY+.035+sy*.5,.245+cz);const tilt=.35;g.rotation.set(tilt,0,0);S.add(g);g.updateMatrix();car.userData.wheel={m:g.matrix.clone(),r:.172};if(!o.cabin){car.userData.gauges=st=>{g.rotation.z=-st*1.9*-1};return}
   const hub=new THREE.Mesh(new THREE.CircleGeometry(.021,24),new THREE.MeshStandardMaterial({color:o.model==='pennine'?'#c0141a':'#c9ccd0',roughness:.3,metalness:.6}));hub.rotation.y=Math.PI;hub.position.z=-.009;g.add(hub);
   // gloves
   const hide=STD('#4a2f1c',.7);if(!o.crew)for(const s of[1,-1]){const G=[at(rb(.046,.075,.030,.013),s*.182,.045,-.022,0,0,s*-.28)];for(let i=0;i<4;i++)G.push(at(new THREE.CapsuleGeometry(.0098,.030,4,8),s*(.178+Math.sin(i*1.2)*.002),.076-i*.020,.004,0,0,Math.PI/2+s*(.25-i*.09)));G.push(at(new THREE.CapsuleGeometry(.011,.040,4,8),s*.158,.068,-.022,0,0,s*.75));g.add(new THREE.Mesh(merge(G),hide));}
@@ -212,7 +215,7 @@ function wheelAndDials(car,o,m,sy,cz=0){const S=car.userData.shell,g=new THREE.G
 // options: model, paint, livery, accent, stripes, number, plate, wheels, alloy, lights, plain, driver, seg
 export function makeCar(o){
   if(o.model==='roadster')return makeRoadster(o,{M,rb,at,merge,STD,SCUFF,GIN,glowTex});
-  const D=DATA[o.model],m=D.meta,K=KITS[o.model],mid=o.model==='falchion'||!!K?.mid;const G=geoCache[o.model]||(geoCache[o.model]={body:partGeo(D.body),glass:partGeo(D.glass),trim:partGeo(D.trim),lamps:partGeo(D.lamps),lens:D.lens&&partGeo(D.lens),bodyL:partGeo(D.body,1),trimL:partGeo(D.trim,1)});
+  const D=DATA[o.model]||FAR[o.model],m=D.meta,K=KITS[o.model],mid=o.model==='falchion'||!!K?.mid;const G=geoCache[o.model]||(geoCache[o.model]={body:partGeo(D.body),glass:partGeo(D.glass),trim:partGeo(D.trim),lamps:partGeo(D.lamps),lens:D.lens&&partGeo(D.lens),bodyL:partGeo(D.body,1),trimL:partGeo(D.trim,1)});
   const car=new THREE.Group(),shell=new THREE.Group();car.add(shell);car.userData={shell,wheels:[],model:o.model};
   const add=(g,mat,cast=true)=>{const q=new THREE.Mesh(g,mat);q.castShadow=cast;q.receiveShadow=true;shell.add(q);return q};
   const T=paintBody(o.model,{...o,bare:bareness(o.stickers)});
@@ -244,8 +247,8 @@ export function makeCar(o){
   for(const s of[1,-1]){put(seat,at(rb(.46,.14,.50,.05),s*.33,y0+.12,-.12+cz));put(seat,at(rb(.44,.56,.13,.05),s*.33,y0+.42+sy*.4,-.42+cz,-.22));put(o.model==='pennine'?'red':seat,at(rb(.24,.16,.08,.03),s*.33,y0+.66+sy*.7,-.51+cz,-.2))}
   if(!mid)put(seat,at(rb(1.1,.46,.14,.05),0,y0+.36+sy,-1.12+cz*.5,-.25));
   put('black',at(rb(1.18,.16,.26,.05),0,m.cavY-.0+sy*.3,.52+cz));car.userData.eye=[-.33,m.cavY+.245+sy*.62,-.20+cz];wheelAndDials(car,o,m,sy,cz);
-  if(o.driver&&!o.crew){put('dred',at(rb(.42,.50,.24,.09),-.33,y0+.34+sy*.4,-.30+cz,-.15));put('helmet',at(new THREE.SphereGeometry(.135,20,16),-.33,y0+.68+sy*.75,-.30+cz));put('visor',at(new THREE.SphereGeometry(.137,20,8,-.4,3.94,1.25,.55).rotateY(-Math.PI/2-.0),-.33,y0+.68+sy*.75,-.30+cz,0,Math.PI/2+1.57));
-    for(const s of[1,-1])put('dred',at(rb(.09,.09,.42,.04),-.33+s*.17,m.cavY-.02+sy,.02+cz,-.25,-s*.1))}
+  if(o.driver&&!o.crew){const dx=K?.lhd?.33:-.33;put('dred',at(rb(.42,.50,.24,.09),dx,y0+.34+sy*.4,-.30+cz,-.15));put('helmet',at(new THREE.SphereGeometry(.135,20,16),dx,y0+.68+sy*.75,-.30+cz));put('visor',at(new THREE.SphereGeometry(.137,20,8,-.4,3.94,1.25,.55).rotateY(-Math.PI/2-.0),dx,y0+.68+sy*.75,-.30+cz,0,Math.PI/2+1.57));
+    for(const s of[1,-1])put('dred',at(rb(.09,.09,.42,.04),dx+s*.17,m.cavY-.02+sy,.02+cz,-.25,-s*.1))}
   // mirrors, handles, wipers, exhaust, aerial
   const mz=m.side[0][0][0]-.03,my=m.side[0][0][1],mx=K?K.mx:o.model==='falchion'?.80:.76;
   for(const s of[1,-1]){put(o.plain?'black':'black',at(rb(.17,.115,.09,.03,3),s*(mx+.13),my+.065,mz-.02,0,s*-.15));put('black',at(rb(.10,.035,.05,.012),s*(mx+.03),my+.02,mz-.02));put('chrome',at(rb(.145,.09,.004,.002),s*(mx+.13),my+.065,mz-.066,0,s*-.15));
@@ -277,15 +280,15 @@ export function makeCar(o){
   if(!mid){put('black',at(new THREE.CylinderGeometry(.0022,.004,.34,8),.52,m.cab[2][1]+(o.model==='pennine'?.125:.115),K?m.cab[2][0]+.10:-.02+(o.model==='pennine'?.12:.10),-.55));const g=rb(.40,.011,.010,.003,1);g.rotateZ(.06);if(o.model==='pennine'){g.rotateX(-.80);g.translate(.10,1.03,-1.665);put('black',g)}}
   put('dark',at(rb(1.1,.05,1.2,.02),0,.20,-.1));put('steel',at(new THREE.CylinderGeometry(.09,.09,.42,20),.0,.23,zb+.42,0,0,Math.PI/2));
   const wm=(R=>R)(m.rw);
-  const mats={...M,dred:M.red,tan:STD('#a98558',.75),lens:o.lights?new THREE.MeshStandardMaterial({color:'#ffd873',emissive:'#ffcf6a',emissiveIntensity:3}):new THREE.MeshPhysicalMaterial({color:'#d8b440',roughness:.1,clearcoat:1}),lit:new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff1cc',emissiveIntensity:7}),reflect2:MR2,bulb:MB,flute:MFl,redline:MRl,amber:MA,body:new THREE.MeshPhysicalMaterial({color:o.paint,roughness:.3,clearcoat:1,clearcoatRoughness:.04})};
+  const mats={...M,...(K?.mats?.({T:THREE,canvas,toTex},o)||{}),dred:M.red,tan:STD('#a98558',.75),lens:o.lights?new THREE.MeshStandardMaterial({color:'#ffd873',emissive:'#ffcf6a',emissiveIntensity:3}):new THREE.MeshPhysicalMaterial({color:'#d8b440',roughness:.1,clearcoat:1}),lit:new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff1cc',emissiveIntensity:7}),reflect2:MR2,bulb:MB,flute:MFl,redline:MRl,amber:MA,body:new THREE.MeshPhysicalMaterial({color:o.paint,roughness:.3,clearcoat:1,clearcoatRoughness:.04})};
   car.userData.driver=[];for(const k in bits){const q=add(merge(bits[k]),mats[k],/^(dred|helmet|black|dark|body)$/.test(k));if(/^(steel|amber|bulb|flute|redline|reflect2|chrome)$/.test(k))small.push(q);if(/^(dred|helmet|visor)$/.test(k))car.userData.driver.push(q);if(o.lights&&(k==='lit'||k==='lens'))(car.userData.lit||(car.userData.lit=[])).push(q)}
   // plates
-  const pg=new THREE.PlaneGeometry(.52,.112);const pl=o.plate||'D204 KRS';
-  const fp=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:plateTex(pl,false),roughness:.35}));const F={pennine:[.505,1.868,-.05],regent:[.45,2.232,-.03],falchion:[.255,2.168,-.05]}[o.model]||K.front;fp.position.set(0,F[0],F[1]);fp.rotation.x=F[2];
-  const rp=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:plateTex(pl,true),roughness:.35}));const Q={pennine:[.70,-1.835,.06],regent:[.72,-2.212,-.03],falchion:[.375,-2.092,.0]}[o.model]||K.rear;rp.position.set(0,Q[0],Q[1]);rp.rotation.y=Math.PI;rp.rotation.order='YXZ';rp.rotation.x=Q[2];
+  const pg=o.state?new THREE.PlaneGeometry(.305,.152):new THREE.PlaneGeometry(.52,.112);const pl=o.plate||'D204 KRS';
+  const fp=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:plateTex(pl,false,o.state),roughness:.35}));const F={pennine:[.505,1.868,-.05],regent:[.45,2.232,-.03],falchion:[.255,2.168,-.05]}[o.model]||K.front;fp.position.set(0,F[0],F[1]);fp.rotation.x=F[2];
+  const rp=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:plateTex(pl,true,o.state),roughness:.35}));const Q={pennine:[.70,-1.835,.06],regent:[.72,-2.212,-.03],falchion:[.375,-2.092,.0]}[o.model]||K.rear;rp.position.set(0,Q[0],Q[1]);rp.rotation.y=Math.PI;rp.rotation.order='YXZ';rp.rotation.x=Q[2];
   shell.add(fp,rp);
   // wheels
-  const style=o.wheels||(K?K.wheels:{pennine:'pepper',regent:'lattice',falchion:'blade'}[o.model]),wg=wheelGeo(style,wm,o.seg||(o.half?36:72)),am=M[o.alloy||(style==='steel'?'steel':'alloy')];
+  const style=o.wheels||(K?K.wheels:{pennine:'pepper',regent:'lattice',falchion:'blade'}[o.model]),wg=wheelGeo(style,wm,o.seg||(o.half?36:72)),am=M[o.alloy||K?.alloy||(style==='steel'?'steel':'alloy')];
   const tw=K?K.tw:{pennine:.70,regent:.765,falchion:.79}[o.model];
   for(const[z,f]of[[m.zf,1],[m.zr,0]])for(const s of[1,-1]){const piv=new THREE.Group(),sp=new THREE.Group();piv.position.set(s*tw,wm,z);if(s<0)sp.scale.x=-1;piv.add(sp);
     for(const[g,mt]of[[wg.tyre,M.rubber],[wg.dark,M.dark],[wg.alloy,am],[wg.bolt,M.steel],[wg.disc,M.disc]]){const q=new THREE.Mesh(g,mt);q.castShadow=mt===M.rubber;q.receiveShadow=true;sp.add(q);if(mt===M.steel||mt===M.disc||mt===M.dark)small.push(q)}

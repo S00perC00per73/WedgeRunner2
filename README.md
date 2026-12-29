@@ -1,6 +1,6 @@
 # Wedge Runner 2: Back on the Road
 
-A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://github.com/S00perC00per73/WedgeRunner). Put the lime green wedge convertible, or another period car, round street circuits from Folkestone to Monaco.
+A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://github.com/S00perC00per73/WedgeRunner). Put the lime green wedge convertible, or another period car, round circuits from Folkestone to San Francisco.
 
 **Play:** https://s00perc00per73.github.io/WedgeRunner2/
 
@@ -10,6 +10,7 @@ A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://git
 
 - **UK Tour:** Folkestone, Canterbury, Bramley Downs, Ashworth Hill, Lantern Street (a wet London night) and the Thornby Park race circuit. Finish in the top three to open the next stop.
 - **European Tour:** Calais, Paris, Burgundy, Annecy, the Galibier and Monaco. It opens once you complete the UK Tour.
+- **USA Tour:** New York, Chicago, Route 66, Monument Valley, Las Vegas and San Francisco, against five American rivals. It opens once you complete the European Tour.
 - **Free race** and **Chase your ghost**, a solo run against your own best lap.
 - **Top ten lap times** for every circuit, signed with your initials.
 - **Eight cars.** Four are yours from the start and four are bought with prize money. Upgrade engine, tyres, brakes and bodywork, and choose colours and stickers.

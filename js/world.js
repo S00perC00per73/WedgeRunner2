@@ -12,6 +12,7 @@ import {natureMaterials,treeGeo,treeSize,SUN,WIND} from './nature.js';
 import {placeMaterials} from './places.js';
 import {KENT,kentMaterials} from './kent.js';
 import {EUROPE} from './europe.js';
+import {TRACKS as USTRACKS} from './usatracks.js';
 import {RACEWAY,raceMaterials,tunnels} from './raceway.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // Distances are metres from the start line. zones: [side (1 right, -1 left, 0 both), from, to, type]. corners: what fills the outside of each bend, in lap order.
@@ -34,7 +35,7 @@ export const CIRCUITS={
     zones:[[1,6,150,'cottage'],[-1,-60,-10,'cottage'],[-1,40,150,'green'],[0,560,700,'wood'],[1,2230,2380,'wood'],[-1,2230,2380,'wood']],corners:['field'],
     edges:[[0,0,340,'wall'],[-1,340,560,'hedge'],[1,340,560,'rail'],[1,700,980,'hedge'],[-1,700,980,'wall'],[0,980,1300,'hedge'],[1,1300,1680,'rail'],[-1,1300,1680,'hedge'],[0,1730,2100,'wall'],[1,2100,2230,'hedge'],[-1,2100,2230,'rail'],[0,2380,2900,'hedge']],
     sites:[['kirk',1,176,10],['pub',-1,8,8.3],['farmhouse',1,1395,38,.2],['barn',1,1440,34,-.1],['dutchbarn',1,1480,44,.2],['tractor',1,1420,22,1.2],['oast',-1,860,42,.1],['windmill',1,1905,62,.4],['barn',-1,2140,46,.2],['oast',1,470,60,-.3],['farmhouse',-1,2500,52,.1]]}};
-Object.assign(KENT,EUROPE);Object.assign(CIRCUITS,KENT,RACEWAY);
+Object.assign(KENT,EUROPE,USTRACKS);Object.assign(CIRCUITS,KENT,RACEWAY);
 // ---- shared shader hooks: street-light map and directional haze ------------
 export const U={uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
 const NOISE=`
@@ -293,7 +294,7 @@ export function buildWorld(renderer,id,opt={}){
   // ---- light
   const sky0=paintSky(renderer,C,opt.sky||768),SK=sky0.S,sunD=V(...C.sun).normalize();T.sunDir=sunD;SUN.value.copy(night?V(0,1,0):sunD);U.uSunD.value.copy(night?V(0,-1,0):sunD);const sun=new THREE.DirectionalLight(night?'#7f93c9':SK.sun[0],night?.22:SK.sun[1]);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{near:1,far:420});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;sun.shadow.radius=night?5:2.4;scene.add(sun,sun.target);
   const aim=(p,r=70)=>{const c=sun.shadow.camera;if(c.right!==r){c.left=c.bottom=-r;c.right=c.top=r;c.updateProjectionMatrix()}const g=2*r/sun.shadow.mapSize.x*4;const q=V(Math.round(p.x/g)*g,Math.round(p.y/g)*g,Math.round(p.z/g)*g);sun.target.position.copy(q);sun.position.copy(q).addScaledVector(sunD,190);sun.target.updateMatrixWorld()};
-  if(night){U.uFogA.value.set('#15131c');U.uFogB.value.set('#2a1a14');U.uFogD.value=.0052}else{U.uFogA.value.set(SK.fogA);U.uFogB.value.setRGB(...SK.fogB);U.uFogD.value=SK.fogD}
+  if(night){U.uFogA.value.set('#15131c');U.uFogB.value.set('#2a1a14');U.uFogD.value=C.fogD||.0052}else{U.uFogA.value.set(SK.fogA);U.uFogB.value.setRGB(...SK.fogB);U.uFogD.value=SK.fogD}
   const LMN=2048,ext=Math.max(Mx-mx,Mz-mz)+80;U.uLR.value.set(cx-ext/2,cz-ext/2,1/ext,night?1:0);
   let halo=null,dim=null,undim=null;
   if(night){const c=canvas(LMN),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,LMN,LMN);x.globalCompositeOperation='lighter';const k=LMN/ext;const blob=(X,Z,r,col,a)=>{const u=(X-cx+ext/2)*k,v=(Z-cz+ext/2)*k,q=r*k,g=x.createRadialGradient(u,v,0,u,v,q);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.55})`);g.addColorStop(.7,`rgba(${col},${a*.16})`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.fillRect(u-q,v-q,2*q,2*q)};
@@ -301,6 +302,7 @@ export function buildWorld(renderer,id,opt={}){
     for(const key in put)if(/^shop\d/.test(key)){const i=+key.slice(4);for(const[M]of put[key]){const p=V(0,0,2.2).applyMatrix4(M);blob(p.x,p.z,7,'255,214,150',.12);if([1,3,7,15,17,10].includes(i)){const q=V(1.5,0,2.4).applyMatrix4(M);blob(q.x,q.z,11,nc[i%5],.30)}}}
     for(const key of['cinema','pub'])for(const[M]of put[key]||[]){const p=V(0,0,4).applyMatrix4(M);blob(p.x,p.z,key==='cinema'?19:12,key==='cinema'?'255,96,80':'255,190,110',.45)}
     for(const[u,o]of[[ta-5,0],[tb+5,0],[ta-3,9],[ta-3,-9],[tb+3,9],[tb+3,-9],[cs-6,8],[cs+6,-8]]){const p=T.at(u,o);blob(p.x,p.z,17,'255,170,90',.6)}
+    for(const q of C.glow||[])blob(...q);
     {const p=T.at(startS);blob(p.x,p.z,10,'60,255,110',.10)}
     const t=toTex(c,{srgb:false,repeat:false});t.flipY=false;U.uLM.value=t;
     // put out one pool of light when its lamp is knocked down, uploading only that patch of the map
