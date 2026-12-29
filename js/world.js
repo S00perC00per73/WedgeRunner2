@@ -303,7 +303,7 @@ export function buildWorld(renderer,id,opt={}){
     for(const key of['cinema','pub'])for(const[M]of put[key]||[]){const p=V(0,0,4).applyMatrix4(M);blob(p.x,p.z,key==='cinema'?19:12,key==='cinema'?'255,96,80':'255,190,110',.45)}
     for(const[u,o]of[[ta-5,0],[tb+5,0],[ta-3,9],[ta-3,-9],[tb+3,9],[tb+3,-9],[cs-6,8],[cs+6,-8]]){const p=T.at(u,o);blob(p.x,p.z,17,'255,170,90',.6)}
     for(const q of C.glow||[])blob(...q);
-    {const p=T.at(startS);blob(p.x,p.z,10,'60,255,110',.10)}
+    {const p=T.at(startS);blob(p.x,p.z,10,'255,210,150',.10)}
     const t=toTex(c,{srgb:false,repeat:false});t.flipY=false;U.uLM.value=t;
     // put out one pool of light when its lamp is knocked down, uploading only that patch of the map
     const lost=[];const patchUp=(u,v,n,d)=>{const e=new THREE.DataTexture(new Uint8Array(d.data.buffer.slice(0)),n,n);e.needsUpdate=true;renderer.copyTextureToTexture(e,t,null,new THREE.Vector2(u,v));e.dispose()};

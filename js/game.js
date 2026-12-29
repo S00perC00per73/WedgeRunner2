@@ -3,6 +3,7 @@ import {buildWorld,CIRCUITS,patch,U} from './world.js';
 import {Post} from './post.js';
 import {makeCar,dent,dentWork,smash,repair,MODELS,LIVERY} from './cars.js';
 import {KITS} from './kits.js';
+import {GO} from './city.js';
 import {USA,DATA,american,americans,usaReady} from './usa.js';
 import {ridersReady,Crew} from './riders.js';
 import {roadsterReady,SIZE as RD} from './roadster.js';
@@ -157,7 +158,7 @@ export class Game{
   light(){const W=this.W,m=this.me;if(this.beam){const f=[Math.sin(m.yaw),Math.cos(m.yaw)];this.beam.position.set(m.p.x+f[0]*1.9,m.p.y+.75,m.p.z+f[1]*1.9);this.beam.target.position.set(m.p.x+f[0]*22,m.p.y-.2,m.p.z+f[1]*22);this.beam.target.updateMatrixWorld();this.beam.intensity=90*(1-.42*((m.broke[1]||0)+(m.broke[-1]||0)))}
     W.aim(V(m.p.x+Math.sin(m.yaw)*35,m.p.y,m.p.z+Math.cos(m.yaw)*35),70);if(this.probes)for(const c of this.cars){const i=((Math.round((c.s-W.startS+10)/W.T.len*14)%14)+14)%14;if(c.pi!==i){c.pi=i;this.env(c,this.probes[i])}}}
   env(c,t){c.car.traverse(o=>{for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])if(m.isMeshStandardMaterial){m.envMap=t;if(m.userData.ei===undefined)m.userData.ei=m.envMapIntensity;m.envMapIntensity=m.userData.ei*1.15}})}
-  draw(dt,t){dentWork(Q.has('shot')?1e9:5);for(const c of this.cars)c.pose(this.W.T);this.haunt(dt);this.light();if(this.rain)this.rain.m.visible=!this.W.T.tuns.some(t=>this.me.s>t.a&&this.me.s<t.b);for(const c of this.cars){const e=c.p.distanceToSquared(this.cam.position),f=c===this.me?0:e>(this.q>1?196:900)?2:e>(this.q>1?0:this.q?64:144)?1:0;if(c.far!==f){c.far=f;c.car.userData.lod(f)}}if(this.rain)this.rain.step(this.cam.position,t,this.me.vx,this.me.vz);this.smoke.mesh.material.uniforms.h.value=this.post.h/2/Math.tan(this.cam.fov*Math.PI/360);this.post.render(this.W,this.cam,{shutter:Math.min(1.1,.0062/Math.max(dt,.004)),cars:[...this.cars,...(this.gc&&this.gc.r.car.visible?[this.gc.r]:[])].map(c=>c.car),time:t})}
+  draw(dt,t){GO.value=this.state==='race'||this.state==='done'?1:0;dentWork(Q.has('shot')?1e9:5);for(const c of this.cars)c.pose(this.W.T);this.haunt(dt);this.light();if(this.rain)this.rain.m.visible=!this.W.T.tuns.some(t=>this.me.s>t.a&&this.me.s<t.b);for(const c of this.cars){const e=c.p.distanceToSquared(this.cam.position),f=c===this.me?0:e>(this.q>1?196:900)?2:e>(this.q>1?0:this.q?64:144)?1:0;if(c.far!==f){c.far=f;c.car.userData.lod(f)}}if(this.rain)this.rain.step(this.cam.position,t,this.me.vx,this.me.vz);this.smoke.mesh.material.uniforms.h.value=this.post.h/2/Math.tan(this.cam.fov*Math.PI/360);this.post.render(this.W,this.cam,{shutter:Math.min(1.1,.0062/Math.max(dt,.004)),cars:[...this.cars,...(this.gc&&this.gc.r.car.visible?[this.gc.r]:[])].map(c=>c.car),time:t})}
   // uneven frame times are averaged out, or the car seems to twitch against the road
   frame(t){const got=Math.max(0,Math.min(.1,(t-this.t0)/1000));this.owe=(this.owe||0)+got;this.sm=this.sm?this.sm+(got-this.sm)*.2:got;const raw=Math.max(.001,Math.min(.1,this.sm+(this.owe-this.sm)*.15));this.owe=Math.max(-.1,Math.min(.1,this.owe-raw));this.t0=t;if(!this.W)return;
     this.pads.poll();if(this.grip.away()){this.snd.update(this.me,false);this.music.tick(false,true);this.draw(raw,t/1000);return}if(!this.fly.on)this.pace(got);this.meter.begin();

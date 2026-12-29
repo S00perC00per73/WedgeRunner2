@@ -85,8 +85,8 @@ export class TitleScene{
     const tuft=new THREE.BufferGeometry(),p=[],uv=[],N=[],I=[];for(let k=0;k<3;k++){const q=k*1.047,c=Math.cos(q)*.5,s=Math.sin(q)*.5;p.push(-c,0,-s,c,0,s,c,.62,s,-c,.62,-s);uv.push(0,0,1,0,1,1,0,1);for(let j=0;j<4;j++)N.push(0,1,0);I.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3)}tuft.setAttribute('position',new THREE.Float32BufferAttribute(p,3));tuft.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));tuft.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));tuft.setIndex(I);
     const gm=soft(this.std({map:tuftTex(),alphaTest:.35,side:THREE.DoubleSide,alphaToCoverage:true,color:'#c9b98c',envMapIntensity:.5}));for(const[x,gap,k]of[[i=>-8.3-2.2*a(i,5),1.7,.62],[i=>3.3+2.6*a(i,6),.8,.5],[i=>5+7*a(i,7),.9,.9]])this.line(tuft,gm,gap,x,i=>k*(.6+.9*a(i,8)),false,turn)}
   drive(){const car=this.car=makeCar({...LIVERY.roadster,number:7,driver:true,cabin:true,crew:true,lights:true}),u=car.userData;this.scene.add(car);this.crew=new Crew(car,{open:true});this.crew.wave=0;u.brake(0,0);
-    // the headlamp pods come as three pieces in the raised position; here they start shut and rise when the game does
-    const lit=u.lit[0],face=u.shell.children[u.shell.children.indexOf(lit)-1],pod=u.shell.children.find(o=>o.material===u.lids);this.pods=[pod,face,lit];this.lamp=lit.material;
+    // the headlamps are up on a car with its lights on; here they start shut and rise when the game does
+    this.raise=u.raise;this.lamp=u.lit[0].material;
     this.under(car);
     this.shades();this.m={speed:SPEED,vx:0,vz:SPEED,yaw:0,w:0,ax:0,steer:0}}
   // the dark patch beneath a car
@@ -116,7 +116,7 @@ export class TitleScene{
     const c=this.car,u=c.userData,m=this.m,k=cl((start-.45)/.9),away=on?16*k*k:0;m.speed=m.vz=13+(on?14*k:0);m.ax=on&&start>.4?9:Math.sin(t*.7)*.8;m.w=.05*Math.sin(t*.43);m.steer=.05*Math.sin(t*.43+.4)+.015*Math.sin(t*2.1);
     c.position.set(.10*Math.sin(t*.43),0,away);c.rotation.y=.012*Math.cos(t*.43);u.shell.position.y=.004*Math.sin(t*9.1)+.003*Math.sin(t*14.7);u.shell.rotation.set(-(on?.03*cl((start-.4)*4):0)+.0016*Math.sin(t*7.3),0,.006*Math.sin(t*.43+1));
     for(const w of u.wheels){w.spin.rotation.x+=19*dt;if(w.front)w.piv.rotation.y=-m.steer*.35}u.gauges(m.steer,58,.55);
-    this.wink=Math.max(0,this.wink-dt);this.lift=on?ease(start/.32):cl(Math.min((WINK-this.wink)/.22,this.wink/.22));this.crew.wave=on?0:cl(this.crew.wave+(this.hello?dt:-dt)*2.6);for(const o of this.pods){o.position.y=-.135*(1-this.lift);o.visible=this.lift>.02}this.lamp.emissiveIntensity=9*this.lift;
+    this.wink=Math.max(0,this.wink-dt);this.lift=on?ease(start/.32):cl(Math.min((WINK-this.wink)/.22,this.wink/.22));this.crew.wave=on?0:cl(this.crew.wave+(this.hello?dt:-dt)*2.6);this.raise(this.lift);this.lamp.emissiveIntensity=9*this.lift;
     this.crew.step(dt,m);for(const s of this.specs){const q=s.b.wq[5].clone().multiply(s.inv);s.g.matrix.compose(s.b.now(s.eye,5,V()),q,V(1,1,1))}}
   // which shot the music has reached: the poster view for the opening four bars, then a round of five shots, four bars each
   static shot(bar){if(bar<4)return['poster',bar/4];const b=(bar-4)%20,i=b>>2;return[['low','side','pair','poster','high'][i],(b-i*4)/4]}

@@ -67,6 +67,8 @@ function miscAtlas(){const c=canvas(1024,512),x=c.getContext('2d');const cell=(i
   cell(7,()=>{x.fillStyle='#0b0b0b';x.fillRect(-128,-128,256,256);x.fillStyle='#f5f0c8';x.font='84px "Saira Condensed",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('38  VICTORIA',0,0,246)});
   return toTex(c,{repeat:false})}
 export const HOUSE_COL=['#fff','#f3e3dc','#e8d9c9','#ffeedd','#dcd0c8'];
+// the start lights over the line: 0 red, 1 green
+export const GO={value:0};
 export function materials(night){
   const wet=night?.75:1;const S=(o,tile)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,...o});if(tile)for(const k of['map','normalMap','roughnessMap'])if(m[k]){m[k].repeat.set(1/tile,1/tile)}return m};
   const wa=windowAtlas(night),sa=signAtlas(),ad=adAtlas(),mi=miscAtlas();
@@ -83,6 +85,7 @@ export function materials(night){
     flag:S({map:mi,roughness:.9,side:THREE.DoubleSide}),
     lamp:S({color:night?'#ff9b3d':'#e8c28a',emissive:night?'#ff8a26':'#000',emissiveIntensity:night?14:0,roughness:.3}),
     glow:S({color:'#111',emissive:'#fff',emissiveIntensity:0,roughness:.4}),
+    golight:(()=>{const m=S({color:'#000',roughness:.4});m.customProgramCacheKey=()=>'golight'+night;m.onBeforeCompile=s=>{s.uniforms.uGo=GO;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGo;').replace('#include <emissivemap_fragment>',`totalEmissiveRadiance=mix(vec3(1.,.012,.008),vec3(.024,1.,.10),uGo)*${night?'7.0':'1.1'};`)};return m})(),
     neon:(()=>{const m=S({color:'#000',roughness:.4});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance=vColor*${night?'7.0':'.55'};`)};return m})()}}
 // ---- prefabs ------------------------------------------------------------
 export const sash=(b,x0,x1,y0,y1,z,cell,fr='#efece2',bars=1,sur='stone')=>{const w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;b.pane('glass',x0,x1,y0,y1,z-.11,cellUV(cell,4,4));
@@ -149,7 +152,7 @@ PF.tyres=(c)=>{const b=new B(),R=rng(c+2);for(let i=0;i<4;i++)for(let j=0;j<4;j+
 PF.hay=()=>{const b=new B(),R=rng(8);for(let i=0;i<2;i++)for(let j=0;j<2;j++)b.box('matte',-.62+i*1.25+R.r(-.03,.03)+(j?.2:0),.24+j*.47,R.r(-.04,.04),1.2,.46,.55,R.pick(['#c9a552','#b8923f','#d2b264']),0,R.r(-.05,.05));return b.build()};
 PF.gantry=()=>{const b=new B(),w=15.4;for(const s of[-1,1]){for(const[x,z]of[[-.3,-.3],[.3,-.3],[.3,.3],[-.3,.3]])b.box('metal',s*w/2+x,3.2,z,.07,6.4,.07,'#c9ccce');for(let i=0;i<10;i++)for(const z of[-.3,.3])b.box('metal',s*w/2,.4+i*.62,z,.80,.04,.04,'#c9ccce',0,0,(i%2?1:-1)*.78);b.box('concrete',s*w/2,.2,0,1.1,.4,1.1)}
   b.box('paint',0,6.0,0,w+.6,1.7,.5,'#14151a');for(const f of[1,-1]){const z=f*.262;const u=cellUV(7,2,4);const P=(x,y)=>V(f*x,y,z);b.quad('ad',[P(-3.4,5.2),P(3.4,5.2),P(3.4,6.8),P(-3.4,6.8)],[[u[0],u[1]],[u[2],u[1]],[u[2],u[3]],[u[0],u[3]]]);const c=cellUV(4,4,2);for(const s of[-1,1])for(let i=0;i<2;i++){const x0=s*(4.2+i*1.7)-.8;b.quad('misc',[P(x0,5.2),P(x0+1.6,5.2),P(x0+1.6,6.8),P(x0,6.8)],[[c[0],c[1]],[c[2],c[1]],[c[2],c[3]],[c[0],c[3]]])}}
-  for(let i=0;i<5;i++)for(const f of[1,-1]){b.box('matte',-1.6+i*.8,4.85,f*.1,.5,.5,.14,'#0a0a0a').cyl('neon',-1.6+i*.8,4.85,f*.18,.17,.17,.04,14,'#2bff5a',Math.PI/2)}return b.build()};
+  for(let i=0;i<5;i++)for(const f of[1,-1]){b.box('matte',-1.6+i*.8,4.85,f*.1,.5,.5,.14,'#0a0a0a').cyl('golight',-1.6+i*.8,4.85,f*.18,.17,.17,.04,14,'#fff',Math.PI/2)}return b.build()};
 const SK=['#d9a585','#c98f6b','#8a5a3a','#e2b596','#5f3d28'],TOPS=['#a8262c','#28468a','#d3b03a','#2c6a48','#c0668a','#dedbd2','#2c2d33','#5e4676','#4a8f9c','#c26f34','#7d8186','#b3a07e','#45586b','#8a7a5c'],LEG=['#2f4a78','#3d5f92','#1e1e22','#7a6a4a','#5a7098','#44464a'],HAIR=['#2a1a10','#6a4424','#c9a050','#111','#8a3a1a','#b9b4aa'];
 const bin=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 // spectators: ten sculpted bodies dressed in twenty different outfits. the light model is used from a distance
