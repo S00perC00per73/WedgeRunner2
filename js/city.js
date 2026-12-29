@@ -73,7 +73,7 @@ export function materials(night){
   const wet=night?.75:1;const S=(o,tile)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,...o});if(tile)for(const k of['map','normalMap','roughnessMap'])if(m[k]){m[k].repeat.set(1/tile,1/tile)}return m};
   const wa=windowAtlas(night),sa=signAtlas(),ad=adAtlas(),mi=miscAtlas();
   return{
-    brickR:S({...photo('brickR',1.8,1),roughness:.92}),brickY:S({...photo('brickY',1.8,1),roughness:.92}),brickD:S({...photo('brickD',1.8,1),roughness:.9}),
+    brickR:S({...photo('brickR',3,1),roughness:.92}),brickY:S({...photo('brickY',2,1),roughness:.92}),brickD:S({...photo('brickD',2,1),roughness:.9}),
     render:S({...photo('plaster',3.4,.8),color:new THREE.Color(1.34,1.36,1.42),roughness:.88}),stone:S({...photo('ashlar',2.4,.7),color:'#e9e4da',roughness:.88}),concrete:S({...photo('concrete',4,.8),roughness:.86}),
     slate:S({...photo('slate',2.6,1.1),roughness:.62}),
     paint:S({roughness:.38*wet}),matte:S({roughness:.88}),cloth:S({roughness:.86,envMapIntensity:.9}),leafcore:S({roughness:1}),metal:S({roughness:.42,metalness:.65}),fabric:S({roughness:.9,side:THREE.DoubleSide}),

@@ -37,7 +37,7 @@ export const CIRCUITS={
     sites:[['kirk',1,176,10],['pub',-1,8,8.3],['farmhouse',1,1395,38,.2],['barn',1,1440,34,-.1],['dutchbarn',1,1480,44,.2],['tractor',1,1420,22,1.2],['oast',-1,860,42,.1],['windmill',1,1905,62,.4],['barn',-1,2140,46,.2],['oast',1,470,60,-.3],['farmhouse',-1,2500,52,.1]]}};
 Object.assign(KENT,EUROPE,USTRACKS);Object.assign(CIRCUITS,KENT,RACEWAY);
 // ---- shared shader hooks: street-light map and directional haze ------------
-export const U={uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
+export const U={uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uLB:{value:-.3},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
 const NOISE=`
   float h21(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
   float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -59,7 +59,7 @@ const TARMAC=`#include <color_fragment>
 // a race track has the patches and the grit, but no drain covers or cracks
 const RACETAR=TARMAC.split('\n').filter(l=>!/q\.y\/37\.|float k=q\.x-2\.62/.test(l)).join('\n');
 const WALLS=/^(brick|render|stone$|concrete|rubble|ragstone|flint|boards|pegtile|slate|caen|chalk)/;
-export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMaterial)return m;m.userData.px=1;const prev=m.onBeforeCompile,road=m.userData.road,tar=m.userData.tar,wall=m.userData.wall,grime=m.userData.grime,lit=m.isMeshStandardMaterial;
+export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMaterial)return m;m.userData.px=1;const prev=m.onBeforeCompile,road=m.userData.road,tar=m.userData.tar,wall=m.userData.wall,crisp=m.userData.crisp,grime=m.userData.grime,lit=m.isMeshStandardMaterial;
   m.onBeforeCompile=(s,r)=>{prev&&prev.call(m,s,r);Object.assign(s.uniforms,U);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>',`#include <project_vertex>
       {vec4 q=vec4(transformed,1.);
@@ -68,7 +68,11 @@ export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMateria
       #endif
       vWP=(modelMatrix*q).xyz;}`);
     let f=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vWP;uniform sampler2D uLM,uMir;uniform vec4 uLR;uniform vec3 uSunD,uFogA,uFogB;uniform float uFogD,uMirOn,uLo;uniform vec2 uRes;uniform vec4 uTn[2],uTm[2];${tar||wall||grime?NOISE:''}`);
+      varying vec3 vWP;uniform sampler2D uLM,uMir;uniform vec4 uLR;uniform vec3 uSunD,uFogA,uFogB;uniform float uFogD,uMirOn,uLo,uLB;uniform vec2 uRes;uniform vec4 uTn[2],uTm[2];${tar||wall||grime?NOISE:''}`);
+    // road and brick read a slightly finer copy of the photo than the hardware would pick. the road photo covers 2.4 m, its uv 3.2 m
+    if(tar||crisp)f=f.replace('#include <map_fragment>',`#ifdef USE_MAP
+      diffuseColor*=texture2D(map,vMapUv${tar?'*1.3333333':''},uLB);
+      #endif`);
     if(grime)f=f.replace('#include <color_fragment>',GRIME).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gr_,.05,1.);');
     if(wall)f=f.replace('#include <color_fragment>',WEATHER);if(tar)f=f.replace('#include <color_fragment>',(tar===3?RACETAR:TARMAC)+(tar===2?'{vec2 q=vMapUv*3.2;tr_+=mix(.17,-.30,smoothstep(.36,.66,fb2(q*vec2(.62,.17)+17.)));}':'')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+tr_,.05,1.);');
     if(lit)f=f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -91,11 +95,11 @@ export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMateria
     f=f.replace('#include <opaque_fragment>',`#include <opaque_fragment>
       {vec3 vd=vWP-cameraPosition;float d=length(vd);float a=1.-exp(-d*uFogD*(.55+.75*exp(-max(vWP.y,0.)*.035)));float sc=pow(saturate(dot(vd/d,uSunD)*.5+.5),6.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogA,uFogB,sc),a);}`);
     s.fragmentShader=f};
-  const k=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>k+(prev?prev.toString().length:0)+'px'+(road?1:0)+(tar||'')+(wall?'w':'')+(grime?'g':'');return m}
+  const k=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>k+(prev?prev.toString().length:0)+'px'+(road?1:0)+(tar||'')+(wall?'w':'')+(grime?'g':'')+(crisp?'c':'');return m}
 const cl01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 export function buildWorld(renderer,id,opt={}){
   const C=CIRCUITS[id];let hh=C.h0;C.h=(x,z)=>hh(x,z);const far_=C.rural&&!C.land?(x,z,X,Z,r0)=>{const d=Math.hypot(x-X,z-Z),t=Math.max(0,Math.min(1,(d-r0)/620)),a=Math.atan2(x-X,z-Z);return t*t*(3-2*t)*(46+30*Math.sin(a*3+1)+18*Math.sin(a*7+2)+14*Math.sin(d*.011+a*2))}:null;const R=rng(id==='mill'?1985:1987),night=C.night;const scene=new THREE.Scene();const T=new Track(C.way,{height:C.h,scale:C.scale,...(C.hw?{hw:C.hw,pv:C.pv}:{})}),race=!!C.race;if(C.land)hh=C.h0=C.land(T);const hw=T.hw,pv=T.pv,edge=hw+pv;
-  const mats={...materials(night),...placeMaterials(night),...natureMaterials(night),...(C.mats?C.mats(night):KENT[id]?kentMaterials():{}),...(C.race?raceMaterials():{})};for(const k in mats)if(WALLS.test(k))mats[k].userData.wall=1;mats.water.userData.water=1;mats.finger=new THREE.MeshStandardMaterial({vertexColors:true,map:fingerTex(canvas,toTex),roughness:.5});const put={};const place=(k,x,y,z,yaw,sc=1,tint)=>{(put[k]||(put[k]=[])).push([new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromAxisAngle(V(0,1,0),yaw),V(sc,sc,sc)),tint])};
+  const mats={...materials(night),...placeMaterials(night),...natureMaterials(night),...(C.mats?C.mats(night):KENT[id]?kentMaterials():{}),...(C.race?raceMaterials():{})};for(const k of['brickR','brickD','brickY'])mats[k].userData.crisp=1;for(const k in mats)if(WALLS.test(k))mats[k].userData.wall=1;mats.water.userData.water=1;mats.finger=new THREE.MeshStandardMaterial({vertexColors:true,map:fingerTex(canvas,toTex),roughness:.5});const put={};const place=(k,x,y,z,yaw,sc=1,tint)=>{(put[k]||(put[k]=[])).push([new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromAxisAngle(V(0,1,0),yaw),V(sc,sc,sc)),tint])};
   const near=(s,a,b)=>{if(a<-9e5||s<-9e5)return false;const L=T.len;s=((s%L)+L)%L;a=((a%L)+L)%L;b=((b%L)+L)%L;return a<=b?s>=a&&s<=b:s>=a||s<=b};
   // find circuit features. start line sits part-way down the first straight
   const F=C.feat,rural=!!C.rural,startS=T.start=T.near(0,0).s+25,at=u=>startS+u;T.kh=rural?0:.14;const U2=s=>((s-startS)%T.len+T.len)%T.len;
@@ -113,7 +117,7 @@ export function buildWorld(renderer,id,opt={}){
   T.tuns=C.holes?tunnels(C,T):F.tunnel?[{a:ta,b:tb,p:tp}]:[];for(let i=0;i<2;i++){const t=T.tuns[i],p=t&&(C.relief?T.at((t.a+t.b)/2):t.p);U.uTn.value[i].set(p?p.x:0,p?p.z:0,p?p.tx:0,p?p.tz:1);U.uTm.value[i].set(t?(t.b-t.a)/2:1,C.race?8.6:hw+1.7,p?p.y:0,t?C.race?5.8:7.2:0)}T.tun=T.tuns[0]?[T.tuns[0].a,T.tuns[0].b]:[ta,tb];
   const curv=(s,r=0)=>{let m=0;for(let q=-r;q<=r;q+=3){const k=T.at(s+q).k;if(Math.abs(k)>Math.abs(m))m=k}return m};
   // ---- ground, road, pavements
-  const N=T.N,tarA=photo('tarmac',1,1);
+  const N=T.N,tarA=photo('tarmac',1,1);tarA.normalMap.repeat.set(4/3,4/3);
   const strip=(cols,lift,uvS,colf,hard)=>{const P=[],Uv=[],I=[],Co=[],n=cols.length;for(let i=0;i<=N;i++){const j=i%N;for(let c=0;c<n;c++){const D0=cols[c][0],d=Math.abs(D0)>edge+.4&&near(j*T.ds,cs-14,cs+14)?Math.sign(D0)*(edge+.4):D0,x=T.x[j]-T.tz[j]*d,z=T.z[j]+T.tx[j]*d;P.push(x,(race?T.h(x,z,j):C.h(x,z))+lift+(cols[c][1]||0),z);Uv.push((cols[c][2]??d)/uvS,i*T.ds/uvS);const k=colf?colf(j,d,c):[1,1,1];Co.push(...k)}
       if(i<N)for(let c=0;c<n-1;c++){const a=i*n+c;I.push(a,a+1,a+n,a+1,a+n+1,a+n)}}
     let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(Co,3));g.setIndex(I);g.computeVertexNormals();

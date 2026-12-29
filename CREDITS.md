@@ -2,6 +2,7 @@
 
 - three.js (MIT), loaded from jsDelivr. Fonts from Fontsource (Open Font Licence); the logo is drawn from Archivo and Saira Condensed.
 - Photo textures in `tex` are baked from photographs by Poly Haven and ambientCG (CC0), via the fitout-assets package (CC0) and @pmndrs/assets and the enviropacks packages (see each package's licence), and from the ez-tree leaf and bark images (MIT).
+- The road and the red, dark and yellow brickwork are baked from Poly Haven photographs (CC0): asphalt_02, brick_wall_006, red_brick_03 and yellow_brick.
 - Tree shapes in `js/treedata.js` were generated with ez-tree. Its licence:
 
     MIT License
