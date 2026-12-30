@@ -12,7 +12,7 @@ A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://git
 - **European Tour:** Calais, Paris, Burgundy, Annecy, the Galibier and Monaco. It opens once you complete the UK Tour.
 - **USA Tour:** New York, Chicago, Route 66, Monument Valley, Las Vegas and San Francisco, against five American rivals. It opens once you complete the European Tour.
 - **Changing weather** in every race: showers, storms, mist and fog come and go, the road gets slippery, and you get extra time at the checkpoints when it does.
-- **Free play:** a single race on any circuit you have opened.
+- **Free play:** a single race on any circuit, even ones you haven't reached in a tour.
 - **Time attack**, a solo run against the ghost of your own best lap. It is always dry, and it fills a table of the top ten lap times for every circuit, signed with your initials.
 - **Eight cars.** Four are yours from the start and four are bought with prize money. Upgrade engine, tyres, brakes and bodywork, and choose colours and stickers.
 - Mind the spectators: everyone you knock over costs you a fine.
