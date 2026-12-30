@@ -37,10 +37,13 @@ export const CIRCUITS={
     sites:[['kirk',1,176,10],['pub',-1,8,8.3],['farmhouse',1,1395,38,.2],['barn',1,1440,34,-.1],['dutchbarn',1,1480,44,.2],['tractor',1,1420,22,1.2],['oast',-1,860,42,.1],['windmill',1,1905,62,.4],['barn',-1,2140,46,.2],['oast',1,470,60,-.3],['farmhouse',-1,2500,52,.1]]}};
 Object.assign(KENT,EUROPE,USTRACKS);Object.assign(CIRCUITS,KENT,RACEWAY);
 // ---- shared shader hooks: street-light map and directional haze ------------
-export const U={uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uLB:{value:-.3},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
+// 256 by 256 random values: the soot, patches and oil are all built from them, one look-up in place of a page of sums for every dot on the road
+const grain=(()=>{const n=256,d=new Uint8Array(n*n),R=rng(256);for(let i=0;i<d.length;i++)d[i]=R()*256;const t=new THREE.DataTexture(d,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
+export const U={uNz:{value:grain},uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uLB:{value:-.3},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
 const NOISE=`
+  uniform sampler2D uNz;
   float h21(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
-  float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+  float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(uNz,(i+f+.5)/256.,0.).r;}
   float fb2(vec2 p){return vn2(p)*.55+vn2(p*2.3+7.)*.28+vn2(p*5.1+3.)*.17;}`;
 // soot, rain streaks and damp, so no two stretches of wall look alike
 const WEATHER=`#include <color_fragment>
@@ -287,7 +290,7 @@ export function buildWorld(renderer,id,opt={}){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));g.setAttribute('uv',new THREE.BufferAttribute(Uu,2));g.setAttribute('color',new THREE.BufferAttribute(Cc,3));g.setIndex(new THREE.BufferAttribute(Ii,1));g.computeBoundingSphere();const o=new THREE.Mesh(g,mats[m]);o.castShadow=!/glass|sign|ad$|misc/.test(m)&&!C.nocast?.test(m);o.receiveShadow=true;o.name='city '+m;scene.add(o);if(/^(paint|metal|matte|stone|render|terracotta|chrome)$/.test(m)&&ni>1500)thin.push({o,hi:g,lo:null,c:g.boundingSphere,small:/^(paint|metal|matte)$/.test(m)})}
   split(scene);crowd.build(scene,patch,night);const cd=new THREE.Vector3();
   for(const t of thin){t.lo=coarse(t.hi,.17)}
-  let thinR=90;const lod=(p,cam)=>{herd.look(p,cam);for(const t of thin){const d=t.c.center.distanceTo(p)-t.c.radius;const g=d>thinR?t.lo:t.hi;if(t.o.geometry!==g)t.o.geometry=g}const t=cam?Math.tan(cam.fov*Math.PI/360):0;crowd.update(p,cam&&cam.getWorldDirection(cd),cam?Math.cos(Math.min(1.5,Math.atan(Math.hypot(t,t*cam.aspect)))):-1)};
+  let thinR=90,trimR=1e9;const lod=(p,cam)=>{herd.look(p,cam);for(const t of thin){const d=t.c.center.distanceTo(p)-t.c.radius;if(t.small)t.o.visible=d<trimR;const g=d>thinR?t.lo:t.hi;if(t.o.geometry!==g)t.o.geometry=g}const t=cam?Math.tan(cam.fov*Math.PI/360):0;crowd.update(p,cam&&cam.getWorldDirection(cd),cam?Math.cos(Math.min(1.5,Math.atan(Math.hypot(t,t*cam.aspect)))):-1)};
   T.stat=stat.sort((a,b)=>b[1]-a[1]).slice(0,12).map(e=>e.join(':')).join(' ');
   // ---- bunting and flags
   {const b=new B(),cl=['#c8102e','#f4f1ea','#1c3f94'];const line=[];const span=(s,h,skew=2)=>{const a=T.at(s,-edge+.1),c=T.at(s+skew,edge-.1),n=26;let pr=null;for(let i=0;i<=n;i++){const t=i/n,x=a.x+(c.x-a.x)*t,z=a.z+(c.z-a.z)*t,y=a.y+(c.y-a.y)*t+h-1.1*(1-Math.pow(2*t-1,2));const p=V(x,y,z);if(pr){line.push(pr.x,pr.y,pr.z,x,y,z);const m=V().lerpVectors(pr,p,.5);m.y-=.42;b.quad('fabric',[pr.clone(),m,m.clone(),p.clone()],[[0,0],[1,0],[1,1],[0,1]],cl[i%3]);if(night&&i%2===0)b.sph('neon',x,y-.05,z,.055,'#ffd9a0',5)}pr=p}};
@@ -322,5 +325,5 @@ export function buildWorld(renderer,id,opt={}){
     if(!C.rural&&!C.land){const wall=new THREE.Mesh(new THREE.CylinderGeometry(60,60,34,32,1,true),new THREE.MeshBasicMaterial({color:night?'#1a120d':'#5e4a3e',side:THREE.BackSide}));s.add(wall)}scene.environment=pm.fromScene(s,.03,.1,1000).texture}scene.environmentIntensity=night?2.3:SK.env;
   scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(patch)});
   const probe=(pos)=>{const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});const c=new THREE.CubeCamera(.3,1000,rt);c.position.copy(pos);const mo=U.uMirOn.value;U.uMirOn.value=0;aim(pos);lod(pos);c.update(renderer,scene);U.uMirOn.value=mo;const e=pm.fromCubemap(rt.texture).texture;rt.dispose();return e};
-  const quality=q=>{const n=[4096,2048,2048,1536][q];if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}crowd.r0=[9,6,4,0][q];crowd.r1=[34,28,22,16][q];herd.near([34,26,18,10][q]);thinR=[90,60,40,25][q];U.uLo.value=q>1?1:0;sun.shadow.radius=q>1?0:night?5:2.4};
+  const quality=q=>{const n=[4096,2048,2048,1536,1024][q];if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}crowd.r0=[9,6,4,0,0][q];crowd.r1=[34,28,22,16,12][q];herd.near([34,26,18,10,5][q]);thinR=[90,60,40,25,8][q];trimR=q>3?170:1e9;U.uLo.value=q>1?1:0;sun.shadow.radius=q>1?0:night?5:2.4};
   return{quality,lod,crowd,wind:WIND,inst,solids,halo,dim,undim,scene,T,C,mats,sun,aim,probe,dome,night,startS,roads:[road]}}
