@@ -12,7 +12,7 @@ function geo(d){const p=b64(d.p,Int16Array),n=b64(d.n,Int8Array),u=b64(d.u,Uint1
 let G,X,loading;
 // decode the baked textures once; the game waits for this before the first car is built
 export const roadsterReady=()=>loading||(loading=(async()=>{const L=new THREE.TextureLoader(),T={};await Promise.all(Object.entries(D.tex).map(async([k,s])=>{const t=T[k]=await L.loadAsync(s);t.anisotropy=8;if(k==='paint'||k==='det')t.colorSpace=THREE.SRGBColorSpace}));X=T})());
-export const SIZE={hl:2.06,hw:.85};
+export const SIZE={hl:2.06,hw:.90};
 const VERT=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 rest;attribute float dmg;varying vec3 vLoc;varying float vDmg;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLoc=rest;vDmg=dmg;')};
 const orm=t=>({aoMap:t,roughnessMap:t,metalnessMap:t,roughness:1,metalness:1});
 // the green is baked into the texture, always the same green in lighter or darker shades, so any other colour takes its shade from there
