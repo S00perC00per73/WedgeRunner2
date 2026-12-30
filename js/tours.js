@@ -61,7 +61,8 @@ export class Book{
   log(c,t,car){const L=this.d.laps[c]||(this.d.laps[c]=[]),i=L.findIndex(l=>t<l.t),at=i<0?L.length:i;if(at>=TOP)return 0;L.splice(at,0,{t,car,on:Date.now()});L.length=Math.min(L.length,TOP);this.save();return at+1}
   // put initials to laps already in the tables
   sign(list,by){for(const q of list)for(const l of this.top(q.c))if(l.t===q.t&&!l.by)l.by=by;this.save()}
-  lap(c,t,T,par){const old=this.d.best[c];if(old&&t>=old)return null;this.d.best[c]=t;const L=medalTimes(T,par);let m=0;for(let k=1;k<4;k++)if(t<=L[k])m=k;const was=this.d.medal[c]||0;let pays=0;if(m>was){for(let k=was+1;k<=m;k++)pays+=MEDALS[k].pays;this.d.medal[c]=m;this.d.money+=pays}this.save();return m>was?{m,pays}:null}
+  // ease stretches the medal times for bad weather; keep says whether this lap may be the best on record
+  lap(c,t,T,par,ease=1,keep=true){const old=this.d.best[c];if(keep){if(old&&t>=old)return null;this.d.best[c]=t}const L=medalTimes(T,par);let m=0;for(let k=1;k<4;k++)if(t<=L[k]*ease)m=k;const was=this.d.medal[c]||0;let pays=0;if(m>was){for(let k=was+1;k<=m;k++)pays+=MEDALS[k].pays;this.d.medal[c]=m;this.d.money+=pays}if(keep||m>was)this.save();return m>was?{m,pays}:null}
   // result of a race: rows to show, already added to the money
   settle(t,c,pos,left,D,hits=0){const s=t&&stopOf(t,c),rows=[];if(s){rows.push(['Prize money',Math.round(s.prize*SHARE[pos-1]/10)*10]);if(left>=1)rows.push([`${Math.floor(left)} seconds left on the clock`,Math.floor(left)*10]);if(D<.1&&pos<=PASS)rows.push(['Car kept tidy',Math.round(s.prize*.015)*10])}else rows.push(['Prize money',FREE*SHARE[pos-1]]);
     rows.push(...fined(rows,t,c,hits));if(s&&!(this.d.place[c]<=pos))this.d.place[c]=pos;for(const r of rows)this.d.money+=r[1];this.save();return rows}

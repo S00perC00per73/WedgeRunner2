@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CIRCUITS,patch} from './world.js';
 import {MODELS} from './cars.js';
 import {canvas,toTex} from './tex.js';
+import {SLOWER} from './weather.js';
 import {TOURS,PARTS,COST,PASS,MEDALS,Book,priceOf,tuned,level,stopOf,parTimes,medalTimes,fineOf} from './tours.js';
 const $=q=>document.querySelector(q),has=c=>!!CIRCUITS[c],gbp=n=>'£'+Math.round(n).toLocaleString('en-GB'),ord=n=>n+(['','st','nd','rd'][n]||'th'),clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 const LAUNCH=10; // seconds on top of the first stretch, for the grid and pulling away
@@ -32,16 +33,18 @@ export class Tour{
     for(const u of this.at.slice(0,-1)){const p=T.at(W.startS+u),o=new THREE.Group();o.add(new THREE.Mesh(frame,steel),new THREE.Mesh(banner,cloth));o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;G.add(o)}W.scene.add(G)}
   show(){if(this.tour&&this.W!==this.g.W)this.build();if(this.gates&&this.W===this.g.W)this.gates.visible=!!this.tour}
   // seconds allowed between two points, in metres from the start line
-  allow(a,b){const P=parTimes(this.T,this.par),f=u=>{const q=Math.min(this.T.N,Math.max(0,Math.round(u/this.T.ds)));return P[q]};return(f(b)-f(a))*this.slack}
+  allow(a,b){const P=parTimes(this.T,this.par),f=u=>{const q=Math.min(this.T.N,Math.max(0,Math.round(u/this.T.ds)));return P[q]};const d=(f(b)-f(a))*this.slack;return d*(1+(this.g.wx?.extra(this.g.time,d)||0))}
   // the line under the track's name in the helicopter shot
-  caption(){const t=this.tour,g=this.g;return t?`${t.name}, stop ${t.stops.indexOf(g.circuit)+1} of ${t.stops.length}`:g.solo?'Time attack with ghost':`Free play, ${g.W.C.laps} laps`}
-  start(){this.out=false;this.bonus=[];this.won=0;this.hurt=0;const on=!!this.tour;$('#clk').hidden=!on;if(!on)return;this.slack=stopOf(this.tour,this.g.circuit).slack;this.k=0;this.hit=0;this.left=LAUNCH+this.allow(0,this.at[0]);this.tick()}
+  caption(){const t=this.tour,g=this.g,w=g.wx?.story;return(t?`${t.name}, stop ${t.stops.indexOf(g.circuit)+1} of ${t.stops.length}`:g.solo?'Time attack with ghost':`Free play, ${g.W.C.laps} laps`)+(w?`. ${w.say}`:'')}
+  start(){this.slow=this.lapn=0;this.told=null;this.out=false;this.bonus=[];this.won=0;this.hurt=0;const on=!!this.tour;$('#clk').hidden=!on;if(!on)return;this.slack=stopOf(this.tour,this.g.circuit).slack;this.k=0;this.hit=0;this.left=LAUNCH+this.allow(0,this.at[0]);this.tick()}
   tick(){const n=Math.max(0,Math.ceil(this.left)),e=$('#clk');if(n!==this.sec){this.sec=n;$('#clk b').textContent=n;e.classList.toggle('low',n<=10);if(n<=5&&n>0&&this.g.state==='race')this.g.snd.beep(660,.12,.25)}}
-  step(dt){const g=this.g,m=g.me;if(!this.tour||g.state!=='race')return;this.left-=dt;const n=this.at.length,L=this.T.len,lap=Math.floor(this.k/n),i=this.k%n;
+  step(dt){const g=this.g,m=g.me;if(g.state==='race'&&!g.solo){this.slow+=SLOWER(g.wx.now)*dt;this.lapn+=dt;this.watch()}if(!this.tour||g.state!=='race')return;this.left-=dt;const n=this.at.length,L=this.T.len,lap=Math.floor(this.k/n),i=this.k%n;
     if(m.prog>=lap*L+this.at[i]){this.k++;this.hit++;const j=this.k%n,add=this.allow(j?this.at[j-1]:0,this.at[j]);this.left+=add;this.pop($('#clk i'),'+'+Math.round(add));g.snd.beep(j?760:990,.18,.3)}
     if(this.left<=0){this.left=0;this.out=true;g.state='done';this.fail()}this.tick()}
-  // a timed lap, in any mode
-  lap(t){const c=this.g.circuit,n=this.book.top(c).length,p=this.book.log(c,t,this.g.choice),r=this.book.lap(c,t,this.T,this.par);if(p)this.g.initials.add(c,t);if(!r&&n&&p)this.toast(p===1?`New top time here: ${clock(t)}`:`${ord(p)} fastest lap here`);if(r){this.bonus.push([`${MEDALS[r.m].name} medal lap, ${clock(t)}`,r.pays]);this.toast(`${MEDALS[r.m].name} medal! ${gbp(r.pays)}`,r.m)}}
+  // says so once when the road gets slow, and once when it's good again
+  watch(){const w=this.g.wx.now,bad=SLOWER(w)>.02;if(this.told===null)this.told=bad;if(bad!==this.told&&(bad||SLOWER(w)<.009)){this.told=bad;this.toast(bad?(w.wet+w.rain>w.fog?'Slippery road':'Fog ahead')+(this.tour?': extra time at checkpoints':''):'The road is drying out')}}
+  // a timed lap. Only time attack, which is always dry, goes in the lap tables. A race lap can still win a medal, with its target eased to suit the weather
+  lap(t){const c=this.g.circuit,solo=this.g.solo,ease=1+(solo||!this.lapn?0:this.slow/this.lapn),n=this.book.top(c).length,p=solo?this.book.log(c,t,this.g.choice):0,r=this.book.lap(c,t,this.T,this.par,ease,solo);this.slow=this.lapn=0;if(p)this.g.initials.add(c,t);if(!r&&n&&p)this.toast(p===1?`New top time here: ${clock(t)}`:`${ord(p)} fastest lap here`);if(r){this.bonus.push([`${MEDALS[r.m].name} medal lap, ${clock(t)}`,r.pays]);this.toast(`${MEDALS[r.m].name} medal! ${gbp(r.pays)}`,r.m)}}
   // the player has knocked somebody over. Fines come off the winnings at the end, so chasing the ghost, which pays nothing, has none
   knock(){const g=this.g;if(g.state!=='race'||g.solo)return;const n=++this.hurt;this.toast(`${n>1?n+' people':'Person'} hit: ${gbp(n*fineOf(this.tour,g.circuit))} fine`,'f')}
   toast(s,m){const e=$('#tst');e.className=m?'m'+m:'';this.pop(e,s)}

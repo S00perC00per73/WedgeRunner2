@@ -11,11 +11,14 @@ A 3D arcade racer set in the 1980s, and the sequel to [Wedge Runner](https://git
 - **UK Tour:** Folkestone, Canterbury, Bramley Downs, Ashworth Hill, Lantern Street (a wet London night) and the Thornby Park race circuit. Finish in the top three to open the next stop.
 - **European Tour:** Calais, Paris, Burgundy, Annecy, the Galibier and Monaco. It opens once you complete the UK Tour.
 - **USA Tour:** New York, Chicago, Route 66, Monument Valley, Las Vegas and San Francisco, against five American rivals. It opens once you complete the European Tour.
-- **Free race** and **Chase your ghost**, a solo run against your own best lap.
-- **Top ten lap times** for every circuit, signed with your initials.
+- **Changing weather** in every race: showers, storms, mist and fog come and go, the road gets slippery, and you get extra time at the checkpoints when it does.
+- **Free play:** a single race on any circuit you have opened.
+- **Time attack**, a solo run against the ghost of your own best lap. It is always dry, and it fills a table of the top ten lap times for every circuit, signed with your initials.
 - **Eight cars.** Four are yours from the start and four are bought with prize money. Upgrade engine, tyres, brakes and bodywork, and choose colours and stickers.
 - Mind the spectators: everyone you knock over costs you a fine.
 - Crash damage, breakable street furniture, jumps, and a passenger who has opinions about your driving.
+
+![Racing in the rain](screenshots/rain.jpg)
 
 ![Racing](screenshots/air-over-the-bridge.jpg)
 

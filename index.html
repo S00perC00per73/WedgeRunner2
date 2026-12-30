@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Wedge Runner 2: Back on the Road</title>
-<meta name="description" content="Wedge Runner 2: Back on the Road, a 3D arcade racing game set in the 1980s. Take a lime green wedge convertible or another period car round the UK Tour, from Folkestone to a race circuit, then on to Calais, Paris, the Alps and Monaco. Win money, upgrade cars, or chase the ghost of your own best lap, with keyboard, gamepad or steering wheel.">
+<meta name="description" content="Wedge Runner 2: Back on the Road, a 3D arcade racing game set in the 1980s. Take a lime green wedge convertible or another period car round the UK Tour, from Folkestone to a race circuit, then on to Calais, Paris, the Alps and Monaco. Win money, upgrade cars, or chase the ghost of your own best lap, through changing weather, with keyboard, gamepad or steering wheel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/menu.css">
@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
 <canvas id="view"></canvas>
 <section id="hud" hidden><p id="hint" hidden>Rev up, and go while it’s in the green</p><div id="tlc"><div id="pos">1</div><dl><dt>Lap</dt><dd id="lap">1/3</dd></dl></div><ol id="order"></ol>
-<div id="trc"><dl><dt>Lap time</dt><dd id="tl"></dd><dt>Best</dt><dd id="tb"></dd></dl><b id="gap" hidden></b></div>
+<div id="trc"><dl><dt>Lap time</dt><dd id="tl"></dd><dt>Best</dt><dd id="tb"></dd></dl><b id="gap" hidden></b><p id="wx" hidden></p></div>
 <svg id="map" viewBox="0 0 170 170" aria-hidden="true"></svg>
 <div id="spd"><svg viewBox="0 0 200 160" aria-hidden="true"><g id="rev"></g></svg><div><b id="mph">0</b><span>mph</span></div><i id="gear">1</i></div>
 <div id="dmg"><svg viewBox="0 0 60 104" role="img" aria-label="Car damage"><path id="zf" d="M12 30V16Q12 5 30 5T48 16V30L42 34H18Z"/><path id="zl" d="M10 33L17 37V70L10 74Z"/><path id="zR" d="M50 33L43 37V70L50 74Z"/><path id="zr" d="M12 77L18 73H42L48 77V90Q48 98 30 98T12 90Z"/></svg><span>Damage</span><b id="dp">0%</b></div>
