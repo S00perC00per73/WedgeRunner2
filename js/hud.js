@@ -7,7 +7,7 @@ export class HUD{
     $('#again').addEventListener('click',()=>{$('#finish').hidden=true;g.start()});$('#back').addEventListener('click',()=>{$('#finish').hidden=true;g.menu()})}
   sync(){this.pages.sync()}
   ghost(g){if(g.state==='menu')this.pages.sync()}
-  pace(fps,res,g,c,held){const n=Math.round(fps);$('#pace').textContent=`Last drive: ${n} frames a second, picture at ${Math.round(res*100)}% sharpness${this.gpu()}. A frame takes ${g?`the graphics chip ${(g*1e3).toFixed(1)} ms and `:''}the game ${(c*1e3).toFixed(1)} ms.`+(held?` Your browser or computer is limiting the game to ${n}. Plug in the charger, or turn off Energy saver in the browser’s settings.`:'')}
+  pace(fps,res,g,c,held,p){const n=Math.round(fps);$('#pace').textContent=`Last drive: ${n} frames a second, picture at ${Math.round(res*100)}% sharpness (${p.w} by ${p.h} dots)${this.gpu()}. A frame takes ${g?`the graphics chip ${(g*1e3).toFixed(1)} ms and `:''}the game ${(c*1e3).toFixed(1)} ms.`+(held?` Your browser or computer is limiting the game to ${n}. Plug in the charger, or turn off Energy saver in the browser’s settings.`:'')}
   // which graphics chip the browser is using, so a slow one can be spotted
   gpu(){if(this.chip===undefined){this.chip='';try{const gl=this.g.r.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),s=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL| vs_|,|$)/);this.chip=`, on ${(m?m[1]:s).trim().slice(0,48)}`}catch{}}return this.chip}
   menu(on){$('#menu').hidden=!on;$('#hud').hidden=on;$('#finish').hidden=true;if(on){this.pages.arrive(this.g.direct);this.g.initials.ask()}}

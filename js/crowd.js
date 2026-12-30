@@ -48,7 +48,7 @@ const PT=[0,4,5,7,8,9,11,12,13,14,15,16,18,19,20],RAD=[.13,.11,.115,.09,.06,.05,
 const STICK=[[0,1],[1,2],[1,3],[1,6],[3,6],[0,3],[0,6],[0,9],[0,12],[9,12],[1,9],[1,12],[3,9],[6,12],[3,12],[6,9],[3,4],[4,5],[6,7],[7,8],[9,10],[10,11],[12,13],[13,14]];
 const APART=[[0,2,.60],[3,5,.20],[6,8,.20],[9,11,.36],[12,14,.36],[10,13,.13],[11,14,.11],[2,4,.17],[2,7,.17],[5,0,.16],[8,0,.16],[2,10,.34],[2,13,.34],[1,10,.36],[1,13,.36]];
 export class Crowd{
-  constructor(T){this.r0=9;this.r1=34;this.T=T;this.P=[];this.R=rng(909);this.live=new Map();this.free=[...Array(LIVE).keys()];this.t=0;this.hits=0;this.nextX=9}
+  constructor(T){this.r0=9;this.r1=34;this.r2=280;this.T=T;this.P=[];this.R=rng(909);this.live=new Map();this.free=[...Array(LIVE).keys()];this.t=0;this.hits=0;this.nextX=9}
   add(m,n,look){const T=this.T,R=this.R,e=m.elements,q=T.near(e[12],e[14]);const w=WHO[(n*7+this.P.length*5)%WHO.length],side=Math.abs(q.d)<T.hw+4.6;
     const set=side?(R()<.5?CHEER:R()<.42?CLAP:R()<.25?['wave_01','take_picture']:R()<.5?IDLE:TALK):R()<.6?IDLE:TALK,c=R.pick(set),C=CLIP[c][w.g],top=TOP[w.name];
     const o={k:'person',w,x:e[12],y:e[13],z:e[14],yaw:Math.atan2(e[8],e[0]),sc:Math.hypot(e[0],e[2])*R.r(.95,1.03),clip:c,A:[C[0],C[1],R()*C[1],D.fps*R.r(.88,1.12)],col:top&&R()<.85?[...R.pick(DYE).toArray(),top]:[0,0,0,0],row:-1,st:'watch',side,idx:q.i,lift:e[13]-T.h(e[12],e[14])};
@@ -60,7 +60,7 @@ export class Crowd{
     const by=WHO.map((_,i)=>this.P.filter(o=>o.w.i===i));this.sets=by.map((L,wi)=>geos[wi].map((g0,l)=>{const n=L.length+(L.length?0:1),g=new THREE.BufferGeometry();g.index=g0.index;Object.assign(g.attributes,g0.attributes);const at=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a};const a=at('aA'),b=at('aB'),c=at('aC');
       const I=new THREE.InstancedMesh(g,l===2?F:A,n);I.customDepthMaterial=l===2?dF:dA;I.frustumCulled=false;I.receiveShadow=true;I.castShadow=l<2;I.count=0;I.visible=false;I.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(I);return{I,a,b,c}}));this.by=by}
   // choose who is drawn, and how finely, for this camera
-  update(p,dir,cs){for(let w=0;w<this.by.length;w++){const S=this.sets[w],n=[0,0,0];for(const o of this.by[w]){const x=o.x-p.x,y=o.y+1-p.y,z=o.z-p.z,d2=x*x+y*y+z*z;if(d2>78400)continue;const d=Math.sqrt(d2);if(dir&&d>28){const a=(x*dir.x+y*dir.y+z*dir.z)/d;if(a<cs-.12-3/d)continue}
+  update(p,dir,cs){for(let w=0;w<this.by.length;w++){const S=this.sets[w],n=[0,0,0];for(const o of this.by[w]){const x=o.x-p.x,y=o.y+1-p.y,z=o.z-p.z,d2=x*x+y*y+z*z;if(d2>this.r2*this.r2)continue;const d=Math.sqrt(d2);if(dir&&d>28){const a=(x*dir.x+y*dir.y+z*dir.z)/d;if(a<cs-.12-3/d)continue}
         const l=d<this.r0?0:d<this.r1?1:2,s=S[l],i=n[l]++,m=s.I.instanceMatrix.array,k=i*16,c=Math.cos(o.yaw)*o.sc,q=Math.sin(o.yaw)*o.sc;m[k]=c;m[k+1]=0;m[k+2]=-q;m[k+3]=0;m[k+4]=0;m[k+5]=o.sc;m[k+6]=0;m[k+7]=0;m[k+8]=q;m[k+9]=0;m[k+10]=c;m[k+11]=0;m[k+12]=o.x;m[k+13]=o.y;m[k+14]=o.z;m[k+15]=1;s.a.array.set(o.A,i*4);s.b.array[i*4]=w;s.b.array[i*4+1]=o.row;s.c.array.set(o.col,i*4)}
       S.forEach((s,l)=>{const c=n[l];s.I.count=c;s.I.visible=c>0;if(c)for(const[a,f]of[[s.I.instanceMatrix,16],[s.a,4],[s.b,4],[s.c,4]]){a.clearUpdateRanges();a.addUpdateRange(0,c*f);a.needsUpdate=true}})}}
   // ---- anyone in motion
