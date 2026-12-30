@@ -39,7 +39,7 @@ Object.assign(KENT,EUROPE,USTRACKS);Object.assign(CIRCUITS,KENT,RACEWAY);
 // ---- shared shader hooks: street-light map and directional haze ------------
 // 256 by 256 random values: the soot, patches and oil are all built from them, one look-up in place of a page of sums for every dot on the road
 const grain=(()=>{const n=256,d=new Uint8Array(n*n),R=rng(256);for(let i=0;i<d.length;i++)d[i]=R()*256;const t=new THREE.DataTexture(d,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
-export const U={uNz:{value:grain},uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uLo:{value:0},uWx:{value:new THREE.Vector4(0,0,0,1)},uLB:{value:-.3},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
+export const U={uNz:{value:grain},uLM:{value:null},uLR:{value:new THREE.Vector4(0,0,1,0)},uSunD:{value:V(0,1,0)},uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uFogD:{value:.003},uMir:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMirOn:{value:0},uHis:{value:null},uHisOn:{value:0},uVP:{value:new THREE.Matrix4()},uLo:{value:0},uWx:{value:new THREE.Vector4(0,0,0,1)},uLB:{value:-.3},uTn:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uTm:{value:[new THREE.Vector4(1,1,0,0),new THREE.Vector4(1,1,0,0)]}};
 const NOISE=`
   uniform sampler2D uNz;
   float h21(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
@@ -71,7 +71,7 @@ export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMateria
       #endif
       vWP=(modelMatrix*q).xyz;}`);
     let f=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vWP;uniform sampler2D uLM,uMir;uniform vec4 uLR;uniform vec3 uSunD,uFogA,uFogB;uniform vec4 uWx;uniform float uFogD,uMirOn,uLo,uLB;uniform vec2 uRes;uniform vec4 uTn[2],uTm[2];${tar||wall||grime?NOISE:''}`);
+      varying vec3 vWP;uniform sampler2D uLM,uMir,uHis;uniform mat4 uVP;uniform float uHisOn;uniform vec4 uLR;uniform vec3 uSunD,uFogA,uFogB;uniform vec4 uWx;uniform float uFogD,uMirOn,uLo,uLB;uniform vec2 uRes;uniform vec4 uTn[2],uTm[2];${tar||wall||grime?NOISE:''}`);
     // road and brick read a slightly finer copy of the photo than the hardware would pick. the road photo covers 2.4 m, its uv 3.2 m
     if(tar||crisp)f=f.replace('#include <map_fragment>',`#ifdef USE_MAP
       diffuseColor*=texture2D(map,vMapUv${tar?'*1.3333333':''},uLB);
@@ -106,6 +106,18 @@ export function patch(m){if(m.userData.px||m.isShaderMaterial||m.isPointsMateria
         vec2 j=wn.xz*mix(.16,.02,pud)/(1.+d*.03);vec3 R=vec3(0.);float W=0.;float sp2=mix(.17,.022,pud)*(.3+nv*1.6);
         for(int i=0;i<11;i++){float t=(float(i)-3.5)/6.;float w=exp(-t*t*2.4);R+=min(textureLod(uMir,sp+j+vec2((fract(float(i)*.618)-.5)*sp2*.18,t*sp2),mix(3.,.6,pud)).rgb,vec3(9.))*w;W+=w;}
         outgoingLight=outgoingLight*(1.-F*.7)+R/W*F*mix(.85,1.15,pud);}
+      // the lighter settings find the reflection in the last picture instead of drawing the street twice: follow the bounced line of sight until it passes behind something
+      else if(uHisOn>.01){float wq_=${road===2||tar?'wt_':'uWx.z'};if(wq_>.02){vec3 V=normalize(vWP-cameraPosition),gn=inverseTransformDirection(normalize(vNormal),viewMatrix);float pud=smoothstep(.52,.12,roughnessFactor),nv=saturate(-dot(V,gn));
+        vec3 wn=normalize(mix(gn,inverseTransformDirection(normal,viewMatrix),mix(.10,.04,pud))),D=reflect(V,wn);D.y=max(D.y,.015);vec4 A=uVP*vec4(vWP,1.),B=uVP*vec4(D,0.);
+        float t=.25,t0=0.,hit=0.;vec2 u=vec2(0.);float z=0.;
+        for(int i=0;i<13;i++){vec4 p=A+B*t;if(p.w<.3)break;u=p.xy/p.w*.5+.5;if(u.x<0.||u.x>1.||u.y>1.)break;z=textureLod(uHis,u,0.).a;float dz=p.w-z;
+          if(dz>.02&&dz<.6+(t-t0)*1.3){float a=t0,b=t;for(int k=0;k<4;k++){float m=(a+b)*.5;p=A+B*m;vec2 q=p.xy/p.w*.5+.5;if(p.w>textureLod(uHis,q,0.).a){b=m;u=q;}else a=m;}hit=1.;break;}
+          t0=t;t*=1.62;}
+        if(hit<.5&&z>900.&&u.y<1.)hit=1.;
+        hit*=smoothstep(0.,.06,u.x)*smoothstep(1.,.94,u.x)*smoothstep(1.,.86,u.y);
+        if(hit>0.){float F=mix(.05,.95,pow(1.-nv,3.))*uHisOn*smoothstep(0.,.3,wq_)*hit,l=mix(2.6,.4,pud),b=mix(.020,.004,pud);
+          vec3 R=(textureLod(uHis,u,l).rgb*2.+textureLod(uHis,u+vec2(0.,b),l).rgb+textureLod(uHis,u-vec2(0.,b),l).rgb)*.25;
+          outgoingLight=outgoingLight*(1.-F*.8)+min(R,vec3(9.))*F*mix(.9,1.1,pud);}}}
       #include <opaque_fragment>`);
     f=f.replace('#include <opaque_fragment>',`#include <opaque_fragment>
       {vec3 vd=vWP-cameraPosition;float d=length(vd);float a=1.-exp(-d*uFogD*(.55+.75*exp(-max(vWP.y,0.)*.035)));float sc=pow(saturate(dot(vd/d,uSunD)*.5+.5),6.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogA,uFogB,sc),a);}`);
